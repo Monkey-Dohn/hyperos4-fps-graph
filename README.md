@@ -1,4 +1,4 @@
-# HyperOS4 FPS Graph v1.1
+# HyperOS4 FPS Graph v1.2
 
 把 HyperOS 4 / Android 17 上的 Game Turbo 性能面板换回 HyperOS 3 的旧版有帧率图的样式。
 
@@ -24,6 +24,45 @@
 | 顶部读数 | 圆环 + 单个数字 | **`平均31FPS 抖动1FPS  实时29FPS`** |
 | 模式切换 | 圆角按钮 | **变回旧版** |
 | 功能网格 | 改版布局 | **变回旧版** |
+---
+
+## 模块内容（v1.2 起包含两个包）
+
+| 路径 | 包 | 版本 |
+|---|---|---|
+| `system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk` | `com.miui.securitycenter` | **12.3.5-260211.0.1** |
+| `system/system_ext/priv-app/AuthManager/AuthManager.apk` | `com.lbe.security.miui` | **1.9.2** |
+
+### 为什么还要带 AuthManager
+
+`com.lbe.security.miui`（AuthManager）是权限系统的实际提供方。securitycenter 通过
+ContentProvider 调它拿权限列表：
+
+```
+content://com.lbe.security.miui.permmgr   method "4" (GET_ALL_PERMISSIONS)
+  Bundle key  = "extra_data"
+  元素类型    = com.miui.permission.PermissionInfo
+```
+
+| 版本 | `PermissionInfo.writeToParcel` 字段 |
+|---|---|
+| **1.9.2**（本模块） | id, name, desc, flags, appCount, group —— **6 个** |
+| **4.0.0**（Android 17 原版） | 同上 6 个 **+ int + int[] ops —— 8 个** |
+
+12.3.5 只读 6 个字段。如果把它和 4.0.0 放一起，Parcel 反序列化会在末尾遭遇多出的字节，
+抛：
+
+```
+android.os.BadParcelableException:
+  Unmarshalling unknown type code 1330664193 (0x4F4B4F01) at offset 184
+```
+
+表现：**设置 → 应用管理 → 任意应用 → 权限管理 → 其他权限**，打开约 1 秒后闪退。
+
+所以 v1.2 把 AuthManager 一起打包，一次安装两边都对齐，开箱即用。
+
+> **注意**：如果你之前单独装过 `authmanager_a16` 之类模块，先删掉再装本模块，避免重复挂载。
+
 ---
 
 ## 测试环境
@@ -143,6 +182,7 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 ## 已知限制
 
 1. **`securityadd` / `securitycore` 未降级**。旧面板里个别跳转（如「游戏中心」）可能因新版接口差异行为不同，主面板与曲线正常。
+2. **AuthManager 被降级到 1.9.2**。「其他权限」页已修复，但其他依赖它的功能（自启动管理 / 应用锁 / 隐私保护）未逐一回归——若发现异常，优先怀疑它。
 2. **系统更新会覆盖**。OTA 后 `/product` 被重写，需要重新确认模块是否仍生效。
 3. **只在一台设备上验证过**（Redmi Note 9 Pro / HyperOS 4.0.5.0 / Android 17）。
 
