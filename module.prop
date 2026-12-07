@@ -1,6 +1,6 @@
 id=oldgameturbo
 name=HyperOS4 FPS Graph
-version=v1.2
-versionCode=12
+version=v2.0
+versionCode=20
 author=Dohn
-description=Restore the legacy HyperOS 3 Game Turbo panel on HyperOS 4 / Android 17. Replaces com.miui.securitycenter with 12.3.5 (251x54dp FPS curve with history) AND bundles com.lbe.security.miui 1.9.2 so that the 'Other permissions' page does not crash with BadParcelableException. securityadd / securitycore untouched.
+description=Restore the legacy HyperOS 3 Game Turbo panel on HyperOS 4 / Android 17. Mounts com.miui.securitycenter 12.3.5 (251x54dp FPS curve with history) and com.lbe.security.miui 1.9.2. v2.0 fixes the .remote process crash-loop by pushing the APK mtime into the future so the PackageManager parse cache is always invalidated (see docs/PLAN-C.md).

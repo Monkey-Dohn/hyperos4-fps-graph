@@ -1,4 +1,4 @@
-# HyperOS4 FPS Graph v1.2
+# HyperOS4 FPS Graph v2.0
 
 把 HyperOS 4 / Android 17 上的 Game Turbo 性能面板换回 HyperOS 3 的旧版有帧率图的样式。
 
@@ -7,12 +7,37 @@
 本仓库的包源自 HyperOS 4 设备（Redmi Note 9 Pro）的移植，**只在这一台机器上验证过**。
 原理上其他机型也适用，详见下方「已知限制」。
 
+> **v2.0（2026-12-07）修复了 v1.x 的致命缺陷**：`com.miui.securitycenter.remote`
+> 进程循环崩溃（`Failed to parse XML configuration from ...`）。
+> 根因是 PackageManager 的解析缓存永不失效——erofs 镜像里 APK 的 mtime 固定为
+> 2009-01-01，永远小于缓存生成时间，于是 PMS 一直复用旧 manifest 配新资源表。
+> 修法见 [`docs/PLAN-C.md`](docs/PLAN-C.md)：模块在开机时把 APK 的 mtime 推到 2037，
+> 强制缓存失效。**如果你之前装过 v1.0–v1.2，请升级到 v2.0。**
+
 ---
 
 ## 工作原理
 
-用 Magisk 模块把 `MIUISecurityCenter.apk`（12.3.5）放在 `system/product/priv-app/MIUISecurityCenter/`，
-启动时通过 systemless bind mount 覆盖 `/product` 下的原文件。
+用 Magisk 模块把两个包放在 systemless 覆盖路径下，启动时 bind mount 覆盖系统原文件：
+
+```
+system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk  →  /product/...（12.3.5）
+system/system_ext/priv-app/AuthManager/AuthManager.apk              →  /system_ext/...（1.9.2）
+```
+
+**另外，`post-fs-data.sh` 做一件关键的事**：把模块内 APK 的 mtime 设为 2037-01-01。
+
+因为 AOSP 的 `PackageCacher.isCacheUpToDate()` 判据是：
+
+```java
+return pkg.st_mtime < cache.st_mtime;   // APK 更旧 → 复用缓存
+```
+
+erofs 镜像里所有文件 mtime 都是 `2009-01-01`（固定值），永远比缓存旧，
+所以 PMS 会一直复用**旧的解析结果**（新 manifest）+ **挂载的资源表**（旧资源），
+`networkSecurityConfig` 的资源 ID 因此指向错误的 XML → 崩溃。
+
+把 mtime 推到 2037 后：`2037 < 2026` = `false` → 缓存失效 → 每次开机重新解析 → 自洽。
 
 ---
 
@@ -21,17 +46,20 @@
 | | HyperOS 4 原生（13.6.5） | 本模块（12.3.5） |
 |---|---|---|
 | 帧率曲线 | 被隐藏 | **`251×54dp`，恢复可见** |
+| 曲线历史 | 关面板再开就清空 | **常驻保留，关了再开接得上** |
 | 顶部读数 | 圆环 + 单个数字 | **`平均31FPS 抖动1FPS  实时29FPS`** |
 | 模式切换 | 圆角按钮 | **变回旧版** |
 | 功能网格 | 改版布局 | **变回旧版** |
+
 ---
 
-## 模块内容（v1.2 起包含两个包）
+## 模块内容
 
 | 路径 | 包 | 版本 |
 |---|---|---|
 | `system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk` | `com.miui.securitycenter` | **12.3.5-260211.0.1** |
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | `com.lbe.security.miui` | **1.9.2** |
+| `post-fs-data.sh` | — | 设 mtime + 清缓存（v2.0 核心） |
 
 ### 为什么还要带 AuthManager
 
