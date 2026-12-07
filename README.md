@@ -211,8 +211,9 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 1. **`securityadd` / `securitycore` 未降级**。旧面板里个别跳转（如「游戏中心」）可能因新版接口差异行为不同，主面板与曲线正常。
 2. **AuthManager 被降级到 1.9.2**。「其他权限」页已修复，但其他依赖它的功能（自启动管理 / 应用锁 / 隐私保护）未逐一回归——若发现异常，优先怀疑它。
-2. **系统更新会覆盖**。OTA 后 `/product` 被重写，需要重新确认模块是否仍生效。
-3. **只在一台设备上验证过**（Redmi Note 9 Pro / HyperOS 4.0.5.0 / Android 17）。
+3. **系统更新会覆盖**。OTA 后 `/product` 被重写，需要重新确认模块是否仍生效。
+4. **每次开机会重新解析 securitycenter**（mtime 修复的必然结果），多花约 100–300 ms。
+5. **只在一台设备上验证过**（Redmi Note 9 Pro / HyperOS 4.0.5.0 / Android 17）。
 
    > **最稳妥的做法**：不要直接装本仓库的 APK，而是**从适合你机型的 HyperOS 3 固件里提取
    > `MIUISecurityCenter.apk`**，按 `system/product/priv-app/MIUISecurityCenter/` 放好再打包。
@@ -223,8 +224,6 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
    > [`MIUISecurityCenter-12.3.5-260211.0.1.apk`](https://github.com/Monkey-Dohn/hyperos4-fps-graph/releases/download/v1.1/MIUISecurityCenter-12.3.5-260211.0.1.apk)
    > （57,906,706 B，md5 `3472a0433f2f859ce92cf93d6ade4aad`）——**先校验 md5 再放进模块目录**，
    > 57 MB 的文件从 GitHub 拉取时有概率截断。
-4. 首次安装若跳过「清脏」，几乎必然循环崩溃——按安装第 1 步做。
-
 
 ---
 
@@ -232,8 +231,12 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 | 路径 | 用途 |
 |---|---|
-| `module.prop` | Magisk 模块描述（`id=oldgameturbo`，`version=v1.1`） |
+| `module.prop` | Magisk 模块描述（`id=oldgameturbo`，`version=v2.0`） |
+| `post-fs-data.sh` | **v2.0 核心**：设 APK mtime 为未来 + 清解析缓存 |
 | `system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk` | 被挂载的 securitycenter 12.3.5 |
+| `system/system_ext/priv-app/AuthManager/AuthManager.apk` | 被挂载的 AuthManager 1.9.2 |
+| `docs/PLAN-C.md` | **v2.0 方案设计与实测**（mtime 机制、3 次开机验证） |
+| `docs/PLAN-B.md` | 失败的方案 B（改资源 + debug 签名被 sharedUserId 拒绝） |
 | `docs/DEVELOPMENT.md` | 全量开发复盘（含 v1.02–v1.06 的 LSPosed 路线，已废止） |
 | `docs/OM-SETTINGS-TRACE.md` | `om_settings` 崩溃取证 + 12-01 真机判别实验 |
 | `docs/CLEAN-TEST-PROTOCOL.md` | 判别实验手册（已执行，结果见 TRACE 末尾） |
@@ -243,15 +246,100 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 ---
 
-## 旧版本说明
+## 更新历程
 
-| 版本 | 方向 | 状态 |
+### v2.0 — 修复 `.remote` 循环崩溃（2026-12-07）
+
+**这是第一个真正可用的整包替换版本。**
+
+| 项 | 内容 |
+|---|---|
+| 问题 | `com.miui.securitycenter.remote` 每秒重启一次，连带设置页面异常 |
+| 根因 | PackageManager 解析缓存永不失效（erofs 的 mtime 固定为 2009-01-01，永远比缓存旧） |
+| 修法 | `post-fs-data.sh` 把 APK 的 mtime 推到 2037-01-01，强制缓存失效 |
+| 验证 | 3 次开机 × 8 项检查全过，`.remote` 稳定 12+ 分钟无 PID 变化 |
+| 文档 | [`docs/PLAN-C.md`](docs/PLAN-C.md) |
+
+关键的一行 AOSP 源码（`PackageCacher.isCacheUpToDate`）：
+
+```java
+return pkg.st_mtime < cache.st_mtime;   // APK 更旧 → 复用缓存
+```
+
+---
+
+### v1.2 — 尝试修「其他权限」崩溃（2026-12-06）
+
+⚠️ **有严重缺陷，勿用**（`.remote` 循环崩溃）
+
+| 项 | 内容 |
+|---|---|
+| 问题 | 「其他权限」页打开约 1 秒闪退（`BadParcelableException: 0x4F4B4F01`） |
+| 做法 | 打包 AuthManager 1.9.2（A16），让两侧 `PermissionInfo` 字段数一致（6 vs 8） |
+| 结果 | 该页修好了，但引入了 `.remote` 循环崩溃（当时未发现） |
+
+**教训**：只测了一个页面就宣布修好，没观察进程是否在循环重启。
+
+---
+
+### v1.1 — 整包替换 securitycenter（2026-12-01）
+
+⚠️ **有严重缺陷，勿用**
+
+| 项 | 内容 |
+|---|---|
+| 做法 | 用 Magisk systemless 挂载 securitycenter 12.3.5（旧版面板） |
+| 结果 | 面板、曲线历史都正常，但间歇性触发 `om_settings` 崩溃 |
+
+当时以为是「PMS 元数据污染」，清缓存就好——**这个判断是错的**，见 v2.0。
+
+---
+
+### 方案 B — 改资源 + debug 签名（2026-12-07，失败）
+
+| 项 | 内容 |
+|---|---|
+| 思路 | 把 `res/xml/om_settings.xml` 改成合法的 `<network-security-config>`，让 `0x7f15004a` 在两种 manifest 下都能解析 |
+| 结果 | ❌ **上机即死**：`Reconcile failed: Signature mismatch for shared user: android.uid.system/1000` |
+| 原因 | 12.3.5 声明了 `sharedUserId="android.uid.system"`，共享 UID 成员必须与平台签名一致；CorePatch 只放行安装流检查，不覆盖开机扫描的 reconcile |
+| 文档 | [`docs/PLAN-B.md`](docs/PLAN-B.md) |
+
+**教训**：改系统核心 APK 前，必须先查它有没有 `sharedUserId`。
+
+---
+
+### v1.02 – v1.06 — LSPosed Hook 路线（2026-11-22 ~ 11-28）
+
+**已废止。** 目标已经用「换包」直接达成，不需要再绕 Hook。
+
+| 版本 | 做法 | 结果 |
 |---|---|---|
-| `v17` / `v1.02` | LSPosed Hook：恢复曲线、36dp 圆环 | 历史版本 |
-| `v1.06` | LSPosed 现代 API + 旧面板还原 | 未生效（框架对本机 `uid 1000` 进程不加载 libxposed） |
-| **`v1.1`** | **Magisk 整包替换 securitycenter 12.3.5** | **当前最终版本，真机验证通过** |
+| `v1.02` | LSPosed Hook：恢复曲线、36dp 圆环、内联 FPS 读数 | ✅ 可用，但关面板再开历史丢失 |
+| `v1.06` | LSPosed 现代 API + 旧面板还原 | ❌ 未生效（框架对本机 `uid 1000` 进程不加载 libxposed） |
 
-v1.1 起 LSPosed 路线废止：目标已经用「换包」直接达成，不需要再绕 Hook。
+**为什么放弃**：新版面板 `detach` 时调 `stopService`，而数据只在内存里，Hook 无法保活历史曲线；
+唯一能保住历史的是**旧版面板 View 常驻不销毁**，这就必须换包。
+
+---
+
+### v17 — 最初的曲线恢复（2026-11-22）
+
+项目起点。LSPosed Hook `PerformancePanelViewNew.onAttachedToWindow`，
+把布局里 `gone + 0dp` 的 `FrameRateView` 拉出来显示。
+
+---
+
+## 版本对照
+
+| 版本 | 路线 | 状态 |
+|---|---|---|
+| `v17` | LSPosed Hook | 历史 |
+| `v1.02` | LSPosed Hook（视觉稳定） | 历史，可用 |
+| `v1.06` | LSPosed 现代 API | ❌ 未生效 |
+| `v1.1` | Magisk 整包替换 | ❌ 有缺陷 |
+| `v1.2` | 整包 + AuthManager 1.9.2 | ❌ 有缺陷 |
+| 方案 B | 改资源 + debug 签名 | ❌ 失败（sharedUserId） |
+| **`v2.0`** | **整包 + mtime 缓存失效** | ✅ **当前版本** |
 
 ---
 
