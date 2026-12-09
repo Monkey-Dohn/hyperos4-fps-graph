@@ -1,4 +1,4 @@
-# HyperOS4 FPS Graph v2.0
+# HyperOS4 FPS Graph v2.1
 
 把 HyperOS 4 / Android 17 上的 Game Turbo 性能面板换回 HyperOS 3 的旧版有帧率图的样式。
 
@@ -14,6 +14,12 @@
 > 修法见 [`docs/PLAN-C.md`](docs/PLAN-C.md)：模块在开机时把 APK 的 mtime 推到 2037，
 > 强制缓存失效。**如果你之前装过 v1.0–v1.2，请升级到 v2.0。**
 
+> **v2.1（2026-12-09）把 AuthManager 纳入对称保护（R1 修复）**：v2.0 的脚本只 touch
+> securitycenter、只清它的缓存；AuthManager 的 mtime=2037 当时只是手工设备态，
+> 重装 zip 后会回落，一旦缓存内容是 4.0.0 的解析结果就会复发 manifest-资源错位崩溃。
+> v2.1 的 `post-fs-data.sh` 对**两个 APK** 同等 touch（带 `stat` 断言）+ 清**两个包**的缓存。
+> 装机验证见 [`docs/V2.1-VERIFICATION.md`](docs/V2.1-VERIFICATION.md)（3 轮 × 8 项通过）。
+
 ---
 
 ## 工作原理
@@ -25,7 +31,7 @@ system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk  →  /product
 system/system_ext/priv-app/AuthManager/AuthManager.apk              →  /system_ext/...（1.9.2）
 ```
 
-**另外，`post-fs-data.sh` 做一件关键的事**：把模块内 APK 的 mtime 设为 2037-01-01。
+**另外，`post-fs-data.sh` 做一件关键的事**：把模块内**两个** APK 的 mtime 都设为 2037-01-01（v2.1 起对称）。
 
 因为 AOSP 的 `PackageCacher.isCacheUpToDate()` 判据是：
 
@@ -59,7 +65,7 @@ erofs 镜像里所有文件 mtime 都是 `2009-01-01`（固定值），永远比
 |---|---|---|
 | `system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk` | `com.miui.securitycenter` | **12.3.5-260211.0.1** |
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | `com.lbe.security.miui` | **1.9.2** |
-| `post-fs-data.sh` | — | 设 mtime + 清缓存（v2.0 核心） |
+| `post-fs-data.sh` | — | 两个 APK 对称设 mtime + 清双缓存（v2.1 核心） |
 
 ### 为什么还要带 AuthManager
 
@@ -145,8 +151,8 @@ adb shell pm path com.miui.securitycenter
 ### 2. 安装模块
 
 ```bash
-adb push OldGameTurbo-v1.1.zip /sdcard/
-adb shell su -c 'magisk --install-module /sdcard/OldGameTurbo-v1.1.zip'
+adb push OldGameTurbo-v2.1.zip /sdcard/
+adb shell su -c 'magisk --install-module /sdcard/OldGameTurbo-v2.1.zip'
 adb reboot
 ```
 
@@ -169,6 +175,35 @@ adb shell "mount | grep -c 'product.*MIUISecurityCenter'"
 ```
 
 进任意游戏 → 左上角向内滑出侧边栏 → 看到旧版面板即为成功。
+
+---
+
+## 升级 / OTA / 重装后必测清单
+
+任何一次**重装 zip、OTA、或换 Magisk 版本**之后，逐项过一遍（对应评审 R1/R3/R4）：
+
+```bash
+# 1) 两个挂载点 mtime 都必须是 2037（v2.1 脚本自愈的直接证据）
+adb shell su -c 'stat -c %Y /product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk /system_ext/priv-app/AuthManager/AuthManager.apk'
+# 期望: 2114352000 两行
+
+# 2) 脚本日志：两个 mtime OK + removed 2
+adb shell su -c 'cat /cache/oldgameturbo.log' | tail -6
+
+# 3) 版本 / 无更新层
+adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName   # 12.3.5
+adb shell dumpsys package com.lbe.security.miui  | grep -m1 versionName   # 1.9.2
+adb shell pm path com.miui.securitycenter        # 必须 /product，不能 /data/app
+adb shell pm path com.lbe.security.miui          # 必须 /system_ext
+
+# 4) 零崩溃 + .remote PID 稳定（间隔几分钟两次 ps 对比 PID 不变）
+adb shell su -c 'logcat -d -b crash' | grep -c 'Process: com.miui.securitycenter\|Process: com.lbe'
+adb shell su -c 'ps -A -o PID,ETIME,NAME' | grep securitycenter.remote
+```
+
+再走一遍 8 项功能（设置-安全 / 权限管理 / 其他权限 / 游戏面板 / 息屏 5 分钟等，
+判据见 [`docs/V2.1-VERIFICATION.md`](docs/V2.1-VERIFICATION.md)）。**OTA 前建议先 disable 模块**，
+OTA 后再启用并过本清单，避免新框架迁移权限 DB 与降级包叠加。
 
 ---
 
@@ -211,9 +246,17 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 1. **`securityadd` / `securitycore` 未降级**。旧面板里个别跳转（如「游戏中心」）可能因新版接口差异行为不同，主面板与曲线正常。
 2. **AuthManager 被降级到 1.9.2**。「其他权限」页已修复，但其他依赖它的功能（自启动管理 / 应用锁 / 隐私保护）未逐一回归——若发现异常，优先怀疑它。
-3. **系统更新会覆盖**。OTA 后 `/product` 被重写，需要重新确认模块是否仍生效。
+3. **系统更新会覆盖**。OTA 后 `/product` 被重写，需要重新确认模块是否仍生效；务必过上方「升级 / OTA / 重装后必测清单」。
 4. **每次开机会重新解析 securitycenter**（mtime 修复的必然结果），多花约 100–300 ms。
 5. **只在一台设备上验证过**（Redmi Note 9 Pro / HyperOS 4.0.5.0 / Android 17）。
+6. **应用商店可能静默更新这两个包**（GetApps / 系统推送）到 `/data/app`，优先级高于挂载，
+   会让面板悄悄变回新版或新旧混用崩溃。**请关闭 GetApps 对 `com.miui.securitycenter` 与
+   `com.lbe.security.miui` 的自动更新**；发现 `pm path` 出现 `/data/app` 即中招，按「清脏」处理。
+7. **`gamebooster.db` 是设备态依赖，不在模块内**。侧边栏把手的决定性修复是边缘滑动；
+   本机曾手工插入 sgame 行（作用未单独验证）。空库备份 `gb2.db` 在会话工作目录 `planb-work\`
+   （易失，可能被清理）；新设备复现时面板行为待观察。回滚 DB 需恢复 1000:1000 / 660 / system_app_data_file 上下文。
+8. **回滚→再装演练未活机跑过**（v2.1 验证时重启被环境护栏拦截）。回滚路径本身有方案 B 实滚背书，
+   但「重装后 AM 缓存投毒自愈」这条 R1 决定性链尚未实测，见 `docs/V2.1-VERIFICATION.md` §5。
 
    > **最稳妥的做法**：不要直接装本仓库的 APK，而是**从适合你机型的 HyperOS 3 固件里提取
    > `MIUISecurityCenter.apk`**，按 `system/product/priv-app/MIUISecurityCenter/` 放好再打包。
@@ -231,8 +274,9 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 | 路径 | 用途 |
 |---|---|
-| `module.prop` | Magisk 模块描述（`id=oldgameturbo`，`version=v2.0`） |
-| `post-fs-data.sh` | **v2.0 核心**：设 APK mtime 为未来 + 清解析缓存 |
+| `module.prop` | Magisk 模块描述（`id=oldgameturbo`，`version=v2.1`） |
+| `post-fs-data.sh` | **v2.1 核心**：两个 APK 对称设 mtime 为未来 + 清双解析缓存 |
+| `build-zip.ps1` | 可复现打包脚本（裸结构、LF 断言、逐 entry CRC 报告） |
 | `system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk` | 被挂载的 securitycenter 12.3.5 |
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | 被挂载的 AuthManager 1.9.2 |
 | `docs/PLAN-C.md` | **v2.0 方案设计与实测**（mtime 机制、3 次开机验证） |
@@ -240,13 +284,28 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 | `docs/DEVELOPMENT.md` | 全量开发复盘（含 v1.02–v1.06 的 LSPosed 路线，已废止） |
 | `docs/OM-SETTINGS-TRACE.md` | `om_settings` 崩溃取证 + 12-01 真机判别实验 |
 | `docs/CLEAN-TEST-PROTOCOL.md` | 判别实验手册（已执行，结果见 TRACE 末尾） |
+| `docs/IMPACT-v2.0-REVIEW.md` | v2.0 评审：影响面清单 / R1–R12 风险 / P1–P6 建议 |
+| `docs/V2.1-VERIFICATION.md` | v2.1 装机验证执行记录（3 轮 × 8 项） |
 | `LICENSE` | MIT + APK 版权声明 |
 
 发布包（`.zip`）不入库，用 `OldGameTurbo-*.zip` 规则忽略。
+复现发布包：`git checkout <tag>` 后 `pwsh -File build-zip.ps1`，逐 entry CRC 应与 Release 资产一致。
 
 ---
 
 ## 更新历程
+
+### v2.1 — AuthManager 对称保护（2026-12-09）
+
+| 项 | 内容 |
+|---|---|
+| 问题 | v2.0 脚本只保护 securitycenter；AuthManager 的 mtime=2037 是手工设备态，重装后回落（R1） |
+| 修法 | `post-fs-data.sh` 循环 touch 两个 APK + `stat` 断言；清缓存 glob 扩为两个包 |
+| 验证 | 3 次开机 × 8 项全过；`.remote` PID 稳定；SC/LBE 零崩溃；游戏旧面板带历史曲线 |
+| 工程 | 新增 `build-zip.ps1` 可复现打包；`.gitattributes` 强制 `*.sh` LF |
+| 文档 | [`docs/V2.1-VERIFICATION.md`](docs/V2.1-VERIFICATION.md) |
+
+---
 
 ### v2.0 — 修复 `.remote` 循环崩溃（2026-12-07）
 
@@ -339,7 +398,8 @@ return pkg.st_mtime < cache.st_mtime;   // APK 更旧 → 复用缓存
 | `v1.1` | Magisk 整包替换 | ❌ 有缺陷 |
 | `v1.2` | 整包 + AuthManager 1.9.2 | ❌ 有缺陷 |
 | 方案 B | 改资源 + debug 签名 | ❌ 失败（sharedUserId） |
-| **`v2.0`** | **整包 + mtime 缓存失效** | ✅ **当前版本** |
+| `v2.0` | 整包 + mtime 缓存失效 | 历史，可用（AM 保护未固化） |
+| **`v2.1`** | **整包 + 两 APK 对称 mtime/清缓存** | ✅ **当前版本** |
 
 ---
 
