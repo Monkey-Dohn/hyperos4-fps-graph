@@ -2,6 +2,10 @@
 OldGameTurbo-*.zip
 *.idsig
 
+# 原版备份（大文件不入库，仅 md5 清单入库）
+_backup_stock/*
+!_backup_stock/MD5SUMS.txt
+
 # 临时截图 / 日志
 s_*.png
 s*.png

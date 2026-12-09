@@ -1,0 +1,10 @@
+# _backup_stock md5 manifest (generated 2026-12-09)
+# stock = HyperOS 4.0.5.0.XPCCNXM originals; APKs gitignored, manifest tracked
+
+f4c24d244b9e64e12fcb3f6271ef0733    57913882  MIUISecurityAdd.apk
+a02130ce2e890a7e6e1aa818fd229414    66997874  MIUISecurityCenter.apk
+66c336428d0ffa9aa832327a135b134a    24240985  SecurityCoreAdd.apk
+
+# MISSING on PC (device-only, adb unreachable at generation):
+# AuthManager.apk 4.0.0  expect 9407906 B  (stock /system_ext)
+# gb2.db (gamebooster empty db)  location was session planb-work\ (volatile)
