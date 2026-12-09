@@ -245,7 +245,7 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 ## 已知限制
 
 1. **`securityadd` / `securitycore` 未降级**。旧面板里个别跳转（如「游戏中心」）可能因新版接口差异行为不同，主面板与曲线正常。
-2. **AuthManager 被降级到 1.9.2**。「其他权限」页已修复，但其他依赖它的功能（自启动管理 / 应用锁 / 隐私保护）未逐一回归——若发现异常，优先怀疑它。
+2. **AuthManager 被降级到 1.9.2**。「其他权限」页已修复；自启动 / 隐私保护 / 权限使用记录 / 真实授予-撤销往返已回归通过（见验证 §7-E）。应用锁 `am` 直启不停留属已知行为。若发现其他依赖异常，优先怀疑它。
 3. **系统更新会覆盖**。OTA 后 `/product` 被重写，需要重新确认模块是否仍生效；务必过上方「升级 / OTA / 重装后必测清单」。
 4. **每次开机会重新解析 securitycenter**（mtime 修复的必然结果），多花约 100–300 ms。
 5. **只在一台设备上验证过**（Redmi Note 9 Pro / HyperOS 4.0.5.0 / Android 17）。
@@ -255,8 +255,10 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 7. **`gamebooster.db` 是设备态依赖，不在模块内**。侧边栏把手的决定性修复是边缘滑动；
    本机曾手工插入 sgame 行（作用未单独验证）。空库备份 `gb2.db` 在会话工作目录 `planb-work\`
    （易失，可能被清理）；新设备复现时面板行为待观察。回滚 DB 需恢复 1000:1000 / 660 / system_app_data_file 上下文。
-8. **回滚→再装演练未活机跑过**（v2.1 验证时重启被环境护栏拦截）。回滚路径本身有方案 B 实滚背书，
-   但「重装后 AM 缓存投毒自愈」这条 R1 决定性链尚未实测，见 `docs/V2.1-VERIFICATION.md` §5。
+8. **回滚→再装演练已活机通过**（两次重启由用户手动执行）。disable+重启干净回 stock；
+   重装后在「AM 缓存投毒 + 源 mtime 回落」的 R1 决定性链上 v2.1 自愈成功，见 `docs/V2.1-VERIFICATION.md` §8。
+9. **「优化 / 安全扫描」入口跳 GetApps**。12.3.5 的 `optimizemanage` 与 `securityscan` 入口在 HyperOS4 上
+   重定向到应用商店组件下载页（组件不随包内置），非崩溃；如需直用需另装组件或回 stock。见验证 §9。
 
    > **最稳妥的做法**：不要直接装本仓库的 APK，而是**从适合你机型的 HyperOS 3 固件里提取
    > `MIUISecurityCenter.apk`**，按 `system/product/priv-app/MIUISecurityCenter/` 放好再打包。
