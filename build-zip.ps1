@@ -6,6 +6,7 @@
 #   system/system_ext/priv-app/AuthManager/AuthManager.apk
 #   module.prop
 #   post-fs-data.sh
+#   service.sh
 #   README.md
 #
 # Reproducibility contract: entry NAMES + uncompressed CONTENT (CRC32) match the
@@ -17,10 +18,10 @@
 # copied byte-for-byte (no newline translation), and post-fs-data.sh is asserted LF-only.
 #
 # Usage:  pwsh -File build-zip.ps1 [-OutFile <path>]
-# Default OutFile: ..\OldGameTurbo-v2.1-rebuilt.zip  (does NOT overwrite the released zip)
+# Default OutFile: ..\OldGameTurbo-v2.2-rebuilt.zip  (does NOT overwrite the released zip)
 
 param(
-    [string]$OutFile = (Join-Path (Split-Path $PSScriptRoot -Parent) "OldGameTurbo-v2.1-rebuilt.zip")
+    [string]$OutFile = (Join-Path (Split-Path $PSScriptRoot -Parent) "OldGameTurbo-v2.2-rebuilt.zip")
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,12 +34,15 @@ $entries = @(
     "system/system_ext/priv-app/AuthManager/AuthManager.apk",
     "module.prop",
     "post-fs-data.sh",
+    "service.sh",
     "README.md"
 )
 
-# --- guard: shell script must be LF-only, else Magisk/sh on Android misbehaves ---
-$shBytes = [System.IO.File]::ReadAllBytes((Join-Path $repo "post-fs-data.sh"))
-if ($shBytes -contains 13) { throw "post-fs-data.sh contains CR (CRLF). Fix line endings before packing." }
+# --- guard: shell scripts must be LF-only, else Magisk/sh on Android misbehaves ---
+foreach ($shName in @("post-fs-data.sh", "service.sh")) {
+    $shBytes = [System.IO.File]::ReadAllBytes((Join-Path $repo $shName))
+    if ($shBytes -contains 13) { throw "$shName contains CR (CRLF). Fix line endings before packing." }
+}
 
 # --- guard: all sources present ---
 foreach ($e in $entries) {
