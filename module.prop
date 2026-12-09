@@ -1,6 +1,6 @@
 id=oldgameturbo
 name=HyperOS4 FPS Graph
-version=v2.1
-versionCode=21
+version=v2.2
+versionCode=22
 author=Dohn
-description=Restore the legacy HyperOS 3 Game Turbo panel on HyperOS 4 / Android 17. Mounts com.miui.securitycenter 12.3.5 (251x54dp FPS curve with history) and com.lbe.security.miui 1.9.2. v2.0 fixed the .remote crash-loop by pushing APK mtime into the future so the PackageManager parse cache is always invalidated (docs/PLAN-C.md). v2.1 extends the same protection to AuthManager and asserts the mtime after touch (docs/IMPACT-v2.0-REVIEW.md R1).
+description=Restore the legacy HyperOS 3 Game Turbo panel on HyperOS 4 / Android 17. Mounts com.miui.securitycenter 12.3.5 (251x54dp FPS curve with history) and com.lbe.security.miui 1.9.2. v2.0 fixed the .remote crash-loop by pushing APK mtime into the future so the PackageManager parse cache is always invalidated (docs/PLAN-C.md). v2.1 extended the same protection to AuthManager and asserts the mtime after touch (R1). v2.2 adds service.sh, a late_start post-boot self-check that verifies mtime really propagated through the mount and that no /data/app update layer shadowed the packages, clearing the parse cache for the next boot when either check fails (R3/R9).

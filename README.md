@@ -1,4 +1,4 @@
-# HyperOS4 FPS Graph v2.1
+# HyperOS4 FPS Graph v2.2
 
 把 HyperOS 4 / Android 17 上的 Game Turbo 性能面板换回 HyperOS 3 的旧版有帧率图的样式。
 
@@ -19,6 +19,12 @@
 > 重装 zip 后会回落，一旦缓存内容是 4.0.0 的解析结果就会复发 manifest-资源错位崩溃。
 > v2.1 的 `post-fs-data.sh` 对**两个 APK** 同等 touch（带 `stat` 断言）+ 清**两个包**的缓存。
 > 装机验证见 [`docs/V2.1-VERIFICATION.md`](docs/V2.1-VERIFICATION.md)（3 轮 × 8 项通过）。
+
+> **v2.2（2026-12-09）新增开机自检 `service.sh`**：`post-fs-data.sh` 跑在**挂载之前**，
+> 只能 touch 模块源文件，无法确认 mtime 是否真的透传到挂载点。`service.sh` 在 `late_start`
+> 阶段（挂载已生效）复核两件事——**mtime 是否 = 2037**（R9：Magisk 换挂载实现则会静默失效）、
+> **`pm path` 是否被 `/data/app` 更新层覆盖**（R3：GetApps 静默更新会盖掉挂载）。
+> 任一检查失败即清掉两个包的解析缓存，让**下次开机**重新解析自愈，并写日志报警。
 
 ---
 
@@ -66,6 +72,7 @@ erofs 镜像里所有文件 mtime 都是 `2009-01-01`（固定值），永远比
 | `system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk` | `com.miui.securitycenter` | **12.3.5-260211.0.1** |
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | `com.lbe.security.miui` | **1.9.2** |
 | `post-fs-data.sh` | — | 两个 APK 对称设 mtime + 清双缓存（v2.1 核心） |
+| `service.sh` | — | 开机后自检 mtime 透传 / codePath / 版本（v2.2，可选保险） |
 
 ### 为什么还要带 AuthManager
 
@@ -297,6 +304,20 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 ## 更新历程
 
+### v2.2 — 开机自检 `service.sh`（2026-12-09）
+
+| 项 | 内容 |
+|---|---|
+| 问题 | `post-fs-data.sh` 在挂载**之前**跑，只 touch 源文件；mtime 若未透传（换 Magisk 挂载实现）或包被 `/data/app` 覆盖，无人发现 |
+| 修法 | `service.sh`（late_start）复核挂载点 mtime、`pm path`、版本号；失败则清目标缓存供下次开机自愈 + 日志报警 |
+| 覆盖风险 | **R9**（mtime 透传静默失效）、**R3**（GetApps 更新层覆盖） |
+| 验证 | 正常路径 / 强制异常（`ACTION: cleared 2`）/ 还原复验 / 真实重启（日志两块齐） |
+| 工程 | `build-zip.ps1` 条目加 `service.sh`，LF 断言改为遍历两个脚本 |
+
+> `service.sh` 是**可选保险**，不影响 v2.1 已闭合的核心修复；即使它全部失败也不会 boot loop。
+
+---
+
 ### v2.1 — AuthManager 对称保护（2026-12-09）
 
 | 项 | 内容 |
@@ -401,7 +422,8 @@ return pkg.st_mtime < cache.st_mtime;   // APK 更旧 → 复用缓存
 | `v1.2` | 整包 + AuthManager 1.9.2 | ❌ 有缺陷 |
 | 方案 B | 改资源 + debug 签名 | ❌ 失败（sharedUserId） |
 | `v2.0` | 整包 + mtime 缓存失效 | 历史，可用（AM 保护未固化） |
-| **`v2.1`** | **整包 + 两 APK 对称 mtime/清缓存** | ✅ **当前版本** |
+| `v2.1` | 整包 + 两 APK 对称 mtime/清缓存 | 历史，可用 |
+| **`v2.2`** | **v2.1 + 开机自检 `service.sh`** | ✅ **当前版本** |
 
 ---
 
