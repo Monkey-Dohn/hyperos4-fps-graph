@@ -20,6 +20,10 @@ MODDIR=${0%/*}
 # ---- 与 post-fs-data.sh 保持一致的常量 ----
 FUTURE_TS=2114352000
 
+# ---- 期望版本（v2.3：OTA / 更新层覆盖检测，仅日志 WARN）----
+EXPECT_SC="versionName=12.3.5-260211.0.1"
+EXPECT_AM="versionName=1.9.2"
+
 # ---- 日志路径：/cache 可能不存在（其他机型），回退到模块目录 ----
 if [ -d /cache ] && [ -w /cache ]; then
     LOG=/cache/oldgameturbo.log
@@ -81,6 +85,18 @@ done
     am_ver=$(dumpsys package com.lbe.security.miui 2>/dev/null | grep -m1 versionName)
     echo "version[securitycenter]:$sc_ver"
     echo "version[authmanager]:$am_ver"
+
+    # ---------- 3b) 版本是否符合期望（v2.3，OTA / 更新层检测）----------
+    # 只写 WARN，不置 bad：版本不对意味着挂载没生效（OTA 重写 /product、
+    # /system_ext，或 /data/app 更新层），清缓存救不了，需人工按 README 清单处理。
+    case "$sc_ver" in
+        *"$EXPECT_SC"*) : ;;
+        *) echo "WARN[securitycenter] version mismatch: got [$sc_ver] expect [$EXPECT_SC] (OTA overwrote or update layer?)" ;;
+    esac
+    case "$am_ver" in
+        *"$EXPECT_AM"*) : ;;
+        *) echo "WARN[authmanager] version mismatch: got [$am_ver] expect [$EXPECT_AM] (OTA overwrote or update layer?)" ;;
+    esac
 
     # ---------- 4) 异常处置：清目标缓存，供下次开机自愈 ----------
     if [ "$bad" = "1" ] && [ -d "$CACHE_DIR" ]; then

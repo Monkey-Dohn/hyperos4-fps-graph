@@ -18,10 +18,10 @@
 # copied byte-for-byte (no newline translation), and post-fs-data.sh is asserted LF-only.
 #
 # Usage:  pwsh -File build-zip.ps1 [-OutFile <path>]
-# Default OutFile: ..\OldGameTurbo-v2.2-rebuilt.zip  (does NOT overwrite the released zip)
+# Default OutFile: ..\OldGameTurbo-v2.3-rebuilt.zip  (does NOT overwrite the released zip)
 
 param(
-    [string]$OutFile = (Join-Path (Split-Path $PSScriptRoot -Parent) "OldGameTurbo-v2.2-rebuilt.zip")
+    [string]$OutFile = (Join-Path (Split-Path $PSScriptRoot -Parent) "OldGameTurbo-v2.3-rebuilt.zip")
 )
 
 $ErrorActionPreference = "Stop"

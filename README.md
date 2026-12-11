@@ -1,4 +1,4 @@
-# HyperOS4 FPS Graph v2.2
+# HyperOS4 FPS Graph v2.3
 
 把 HyperOS 4 / Android 17 上的 Game Turbo 性能面板换回 HyperOS 3 的旧版有帧率图的样式。
 
@@ -72,7 +72,7 @@ erofs 镜像里所有文件 mtime 都是 `2009-01-01`（固定值），永远比
 | `system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk` | `com.miui.securitycenter` | **12.3.5-260211.0.1** |
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | `com.lbe.security.miui` | **1.9.2** |
 | `post-fs-data.sh` | — | 两个 APK 对称设 mtime + 清双缓存（v2.1 核心） |
-| `service.sh` | — | 开机后自检 mtime 透传 / codePath / 版本（v2.2，可选保险） |
+| `service.sh` | — | 开机后自检 mtime 透传 / codePath / 版本（v2.2）＋版本不符 WARN（v2.3，可选保险） |
 
 ### 为什么还要带 AuthManager
 
@@ -304,6 +304,15 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 ## 更新历程
 
+### v2.3 — 版本不符 WARN（2026-12-11）
+
+| 项 | 内容 |
+|---|---|
+| 问题 | OTA 重写 `/product`、`/system_ext` 或 GetApps 更新层覆盖后，挂载静默失效；v2.2 只记录版本不比对，需人工看日志才发现 |
+| 修法 | `service.sh` 增加期望版本常量（12.3.5-260211.0.1 / 1.9.2），不符则写 `WARN[…] version mismatch`；**仅日志、不推送通知、不置 bad**（清缓存救不了 OTA，需按 README 清单人工处理） |
+| 覆盖风险 | OTA / 更新层导致的静默失效（R3 的早发现） |
+| 验证 | 见 `docs/V2.1-VERIFICATION.md` §12 |
+
 ### v2.2 — 开机自检 `service.sh`（2026-12-09）
 
 | 项 | 内容 |
@@ -423,7 +432,8 @@ return pkg.st_mtime < cache.st_mtime;   // APK 更旧 → 复用缓存
 | 方案 B | 改资源 + debug 签名 | ❌ 失败（sharedUserId） |
 | `v2.0` | 整包 + mtime 缓存失效 | 历史，可用（AM 保护未固化） |
 | `v2.1` | 整包 + 两 APK 对称 mtime/清缓存 | 历史，可用 |
-| **`v2.2`** | **v2.1 + 开机自检 `service.sh`** | ✅ **当前版本** |
+| `v2.2` | v2.1 + 开机自检 `service.sh` | 历史，可用 |
+| **`v2.3`** | **v2.2 + 版本不符 WARN（OTA/更新层早发现）** | ✅ **当前版本** |
 
 ---
 
