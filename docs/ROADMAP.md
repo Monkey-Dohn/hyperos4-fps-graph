@@ -55,7 +55,12 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 
 ---
 
-### P2 — 「优化 / 安全扫描」跳 GetApps（已知限制 9）｜**功能性缺失，但难修**
+### P2 — 「优化 / 安全扫描」跳 GetApps（已知限制 9）｜**已调研：路线 C（接受现状）**（2026-12-11）
+
+> 调研结论：`optimizemanage` / `securityscan` 的 activity **声明在 securitycenter 自身 manifest 内**
+> （`MainEntryActivity` / `MainActivity` / `OptimizemanageMainActivity` / `DownloadInstallReceiver`），
+> **不是独立 APK** → 路线 A（提取独立 APK 塞模块）不成立；路线 B 必重签撞 sharedUserId（死路）。
+> 维持路线 C：接受现状，README 限制 9 已写明。跳转请求的具体组件包名未进一步抓取（非必需）。
 
 **问题**：12.3.5 的 `optimizemanage` / `securityscan` 组件不随包内置，
 在 HyperOS 4 上重定向到应用商店下载页。
@@ -89,7 +94,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 
 ## 2. 工程卫生（低风险，随时可做）
 
-### H1 — CI：每次 push 跑静态检查
+### H1 — CI：每次 push 跑静态检查｜**已落地**（`.github/workflows/check.yml`）
 
 目前 `sh -n`、LF 断言、`build-zip.ps1` CRC 全靠手工。
 
@@ -105,7 +110,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 
 ---
 
-### H2 — `docs/` 老化
+### H2 — `docs/` 老化｜**已落地**（`docs/INDEX.md` 当前/历史分类 + 阅读顺序）
 
 `DEVELOPMENT.md` 已标历史存档（1022 行）。`PLAN-B.md`、`OM-SETTINGS-TRACE.md`、
 `CLEAN-TEST-PROTOCOL.md` 都属于"历史证据"，但 README 里没说明哪些是当前的、哪些是存档。
@@ -116,7 +121,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 
 ---
 
-### H3 — `_backup_stock/` 的 APK 不入库，但 MD5SUMS 入库
+### H3 — `_backup_stock/` 的 APK 不入库，但 MD5SUMS 入库｜**已落地**（README「原版备份自准备」节）
 
 这是**正确的设计**（不分发第三方 APK），但新人克隆仓库后没有原版备份。
 
@@ -167,7 +172,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 满足以下全部条件即视为完成，之后只维护不动结构：
 
 - [x] P1 判定完成，`gamebooster.db` 的作用有明确结论（**必需**，见 `docs/P1-DB-RESULT.md`）
-- [ ] H1 CI 能拦住"打包丢权限"类回归
+- [x] H1 CI 能拦住"打包丢权限"类回归（`.github/workflows/check.yml`：sh -n / LF / shellcheck / entry=6）
 - [ ] 已知限制 1–9 每条都有"用户该怎么做"的动作，不只是描述现象
 - [ ] 连续 7 天设备无 SC/LBE 崩溃、`.remote` PID 未变化
 

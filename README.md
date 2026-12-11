@@ -249,6 +249,26 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 ---
 
+## 原版备份自准备
+
+克隆仓库后 `_backup_stock/` 只有 `MD5SUMS.txt`（APK 不入库）。**装模块之前**自行提取原版备份：
+
+```bash
+# stock 还在 /product 时（装模块前）提取：
+adb pull /product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk _backup_stock/MIUISecurityCenter.apk
+adb pull /system_ext/priv-app/AuthManager/AuthManager.apk _backup_stock/AuthManager.apk
+# 记录 md5 追加进 _backup_stock/MD5SUMS.txt（Windows: certutil -hashfile <f> MD5）
+# 侧边栏登记行参考（可选，含本机游戏登记）：
+adb shell su -c 'cp /data/data/com.miui.securitycenter/databases/gamebooster.db /sdcard/gb.ref'
+adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
+```
+
+若**已装模块**，`/product` 被挂载覆盖：先 disable 模块+重启回 stock 再 pull，
+或从同机型 HyperOS 4 OTA/固件的 `product.img`/`system_ext.img` 提取对应 priv-app。
+回滚 DB 时记得恢复 `1000:1000 / 660 / system_app_data_file` 上下文。
+
+---
+
 ## 已知限制
 
 1. **`securityadd` / `securitycore` 未降级**。旧面板里个别跳转（如「游戏中心」）可能因新版接口差异行为不同，主面板与曲线正常。
@@ -270,6 +290,8 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
    重装后在「AM 缓存投毒 + 源 mtime 回落」的 R1 决定性链上 v2.1 自愈成功，见 `docs/V2.1-VERIFICATION.md` §8。
 9. **「优化 / 安全扫描」入口跳 GetApps**。12.3.5 的 `optimizemanage` 与 `securityscan` 入口在 HyperOS4 上
    重定向到应用商店组件下载页（组件不随包内置），非崩溃；如需直用需另装组件或回 stock。见验证 §9。
+   2026-12-11 调研：这两个入口的 activity **声明在 securitycenter 自身 manifest 内**（含 `DownloadInstallReceiver`），
+   **不是独立 APK** → "从 HyperOS3 提取独立 APK 塞模块"的路线不成立；维持接受现状（ROADMAP P2 路线 C）。
 
    > **最稳妥的做法**：不要直接装本仓库的 APK，而是**从适合你机型的 HyperOS 3 固件里提取
    > `MIUISecurityCenter.apk`**，按 `system/product/priv-app/MIUISecurityCenter/` 放好再打包。
@@ -295,7 +317,11 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | 被挂载的 AuthManager 1.9.2 |
 | `_backup_stock/` | 原版备份 + `MD5SUMS`（APK 本身 gitignore，只在本地） |
 | `docs/WORKFLOW.md` | **改动系统组件的强制流程**（阶段 0–5，先读这个） |
+| `docs/INDEX.md` | **docs 索引**：当前 vs 历史存档分类 + 阅读顺序 |
 | `docs/ROADMAP.md` | **v2.3 之后的改进计划**（待办 P1–P3 / 工程卫生 H1–H3 / 明确不做的项） |
+| `docs/P1-DB-EXPERIMENT.md` | R11 判定实验计划（影响面清单 / 步骤 / 判据 / 报备） |
+| `docs/P1-DB-RESULT.md` | R11 结论：gamebooster.db 登记行=必需品；UI 添加写行已验证 |
+| `.github/workflows/check.yml` | CI：sh -n / LF 断言 / shellcheck(errors) / build-zip entry=6 |
 | `docs/PLAN-C.md` | **v2.0 方案设计与实测**（mtime 机制、3 次开机验证） |
 | `docs/PLAN-B.md` | 失败的方案 B（改资源 + debug 签名被 sharedUserId 拒绝） |
 | `docs/IMPACT-v2.0-REVIEW.md` | v2.0 评审：影响面清单 / R1–R12 风险 / P1–P6 建议 |

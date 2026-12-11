@@ -1,0 +1,58 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  static-and-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell syntax (sh -n)
+        run: |
+          sh -n post-fs-data.sh
+          sh -n service.sh
+
+      - name: Assert shell scripts are LF-only (no CR)
+        run: |
+          for f in post-fs-data.sh service.sh; do
+            if grep -q $'\r' "$f"; then
+              echo "FAIL: $f contains CR (CRLF)"; exit 1
+            fi
+            echo "OK: $f LF-only"
+          done
+
+      - name: Shellcheck (errors only)
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          fi
+          shellcheck -S error post-fs-data.sh service.sh
+
+      - name: Build module zip (reproducible builder)
+        shell: pwsh
+        run: ./build-zip.ps1 -OutFile "$env:RUNNER_TEMP/rebuilt.zip"
+
+      - name: Assert zip entry count and names (=6)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [System.IO.Compression.ZipFile]::OpenRead("$env:RUNNER_TEMP/rebuilt.zip")
+          $names = @($z.Entries | ForEach-Object { $_.FullName })
+          $z.Dispose()
+          $expected = @(
+            "system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk",
+            "system/system_ext/priv-app/AuthManager/AuthManager.apk",
+            "module.prop",
+            "post-fs-data.sh",
+            "service.sh",
+            "README.md"
+          )
+          if ($names.Count -ne 6) { throw "entry count $($names.Count) != 6" }
+          $diff = Compare-Object $expected $names
+          if ($diff) { throw "entry names mismatch: $($diff | Out-String)" }
+          "OK: 6 entries, names match"
