@@ -272,10 +272,14 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 ## 已知限制
 
 1. **`securityadd` / `securitycore` 未降级**。旧面板里个别跳转（如「游戏中心」）可能因新版接口差异行为不同，主面板与曲线正常。
+   **用户动作**：无需处理；若个别跳转异常且影响使用，按「回滚」回 stock 对照确认是否本模块引起。
 2. **AuthManager 被降级到 1.9.2**。「其他权限」页已修复；自启动 / 隐私保护 / 权限使用记录 / 真实授予-撤销往返已回归通过（见验证 §7-E）。应用锁 `am` 直启不停留属已知行为。若发现其他依赖异常，优先怀疑它。
+   **用户动作**：出现权限/自启动异常时先按「回滚」回 stock 对照；确认由 1.9.2 引起再决定保留或回退。
 3. **系统更新会覆盖**。OTA 后 `/product` 被重写，需要重新确认模块是否仍生效；务必过上方「升级 / OTA / 重装后必测清单」。
 4. **每次开机会重新解析 securitycenter**（mtime 修复的必然结果），多花约 100–300 ms。
+   **用户动作**：无需处理（属预期代价）；**不要**为"提速"改 mtime 或清缓存策略——那会重新引入 `.remote` 循环崩溃。
 5. **只在一台设备上验证过**（Redmi Note 9 Pro / HyperOS 4.0.5.0 / Android 17）。
+   **用户动作**：其他机型按「原版备份自准备」提取**对应机型**的 HyperOS 3 包自行打包验证，勿直接套用本仓库 APK。
 6. **应用商店可能静默更新这两个包**（GetApps / 系统推送）到 `/data/app`，优先级高于挂载，
    会让面板悄悄变回新版或新旧混用崩溃。**请关闭 GetApps 对 `com.miui.securitycenter` 与
    `com.lbe.security.miui` 的自动更新**；发现 `pm path` 出现 `/data/app` 即中招，按「清脏」处理。
@@ -288,6 +292,7 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
    原空库备份 `gb2.db` 已丢失；现有参考副本在 `_backup_stock/gamebooster.db.device-state` 与 `v2.1-verify/gb-backup-*.db`。
 8. **回滚→再装演练已活机通过**（两次重启由用户手动执行）。disable+重启干净回 stock；
    重装后在「AM 缓存投毒 + 源 mtime 回落」的 R1 决定性链上 v2.1 自愈成功，见 `docs/V2.1-VERIFICATION.md` §8。
+   **用户动作**：无需处理；如需自行演练，按「回滚」disable+重启 → 重装+重启 → 过必测清单。
 9. **「优化 / 安全扫描」入口跳 GetApps**。12.3.5 的 `optimizemanage` 与 `securityscan` 入口在 HyperOS4 上
    重定向到应用商店组件下载页（组件不随包内置），非崩溃；如需直用需另装组件或回 stock。见验证 §9。
    2026-12-11 调研：这两个入口的 activity **声明在 securitycenter 自身 manifest 内**（含 `DownloadInstallReceiver`），

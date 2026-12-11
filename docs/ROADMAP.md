@@ -173,7 +173,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 
 - [x] P1 判定完成，`gamebooster.db` 的作用有明确结论（**必需**，见 `docs/P1-DB-RESULT.md`）
 - [x] H1 CI 能拦住"打包丢权限"类回归（`.github/workflows/check.yml`：sh -n / LF / shellcheck / entry=6）
-- [ ] 已知限制 1–9 每条都有"用户该怎么做"的动作，不只是描述现象
+- [x] 已知限制 1–9 每条都有"用户该怎么做"的动作（2026-12-11 补齐 1/2/4/5/8 的用户动作句）
 - [ ] 连续 7 天设备无 SC/LBE 崩溃、`.remote` PID 未变化
 
 ---
@@ -195,3 +195,21 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 剩下的 P1/H1/H2/H3 都是"让别人用起来不出问题"的收尾工作，不是修 bug。**
 
 **真正值得先做的只有 P1**——它是唯一还可能让新用户以为"模块坏了"的未知。
+
+---
+
+## 8. 收尾状态（2026-12-11 更新）
+
+| 项 | 状态 |
+|---|---|
+| P1（R11） | ✅ 闭合：登记行=必需品；UI 添加写行已验证；README 限制 7 给出用户动作 |
+| P2 | ✅ 调研闭合：路线 C（组件在 SC manifest 内、非独立 APK） |
+| H1 | ✅ CI 落地且首跑绿（run 48789253277：LF/shellcheck/entry=6 全过） |
+| H2 | ✅ docs/INDEX.md |
+| H3 | ✅ README「原版备份自准备」 |
+| §5 限制动作句 | ✅ 1–9 每条含用户动作 |
+| P3 多机型 | ⛔ 结构性限制，本机无法做；README 限制 5 已给自准备指引 |
+| §5 连续 7 天无崩溃 | ⏳ 时间门槛，只能随日常使用累积；观察判据=SC/LBE crash 0 + `.remote` PID 不变 |
+| 种子行纳入模块 | ⏸ 可选；需另立报备（改 service.sh + 带 sqlite3/空库模板 + 重启验证）。当前推荐零风险 UI 添加指引 |
+
+**结论：项目进入"只维护不动结构"状态。** 后续除非出现新崩溃/新机型需求/用户明确要求种子行，不再动模块。
