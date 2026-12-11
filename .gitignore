@@ -17,3 +17,6 @@ _rid.txt
 _rel_id.txt
 _rel_upload.txt
 _resp.json
+
+# 每日自检的机器运行时状态（本地基线，不入库；文件保留在磁盘）
+v2.1-verify/
