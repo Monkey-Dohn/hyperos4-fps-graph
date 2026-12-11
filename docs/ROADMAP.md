@@ -81,7 +81,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 
 ---
 
-### P3 — 单机型验证（已知限制 5）｜**结构性限制，无法在本机解决**
+### P3 — 单机型验证（已知限制 5）｜**文档部分已落地（`docs/PORTING.md`）；真机验证仍结构性限制**
 
 只验证了 Redmi Note 9 Pro / HyperOS 4.0.5.0 / A17。
 
@@ -208,7 +208,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 | H2 | ✅ docs/INDEX.md |
 | H3 | ✅ README「原版备份自准备」 |
 | §5 限制动作句 | ✅ 1–9 每条含用户动作 |
-| P3 多机型 | ⛔ 结构性限制，本机无法做；README 限制 5 已给自准备指引 |
+| P3 多机型 | 📄 文档部分 ✅（`docs/PORTING.md` 移植指南）；真机验证 ⛔ 结构性限制 |
 | §5 连续 7 天无崩溃 | ⏳ 时间门槛，只能随日常使用累积；观察判据=SC/LBE crash 0 + `.remote` PID 不变 |
 | 种子行纳入模块 | ⏸ 可选；需另立报备（改 service.sh + 带 sqlite3/空库模板 + 重启验证）。当前推荐零风险 UI 添加指引 |
 

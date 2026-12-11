@@ -279,7 +279,7 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 4. **每次开机会重新解析 securitycenter**（mtime 修复的必然结果），多花约 100–300 ms。
    **用户动作**：无需处理（属预期代价）；**不要**为"提速"改 mtime 或清缓存策略——那会重新引入 `.remote` 循环崩溃。
 5. **只在一台设备上验证过**（Redmi Note 9 Pro / HyperOS 4.0.5.0 / Android 17）。
-   **用户动作**：其他机型按「原版备份自准备」提取**对应机型**的 HyperOS 3 包自行打包验证，勿直接套用本仓库 APK。
+   **用户动作**：其他机型按 `docs/PORTING.md` 移植指南提取**对应机型**的 HyperOS 3 包自行打包验证，勿直接套用本仓库 APK。
 6. **应用商店可能静默更新这两个包**（GetApps / 系统推送）到 `/data/app`，优先级高于挂载，
    会让面板悄悄变回新版或新旧混用崩溃。**请关闭 GetApps 对 `com.miui.securitycenter` 与
    `com.lbe.security.miui` 的自动更新**；发现 `pm path` 出现 `/data/app` 即中招，按「清脏」处理。
@@ -326,6 +326,7 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 | `docs/ROADMAP.md` | **v2.3 之后的改进计划**（待办 P1–P3 / 工程卫生 H1–H3 / 明确不做的项） |
 | `docs/P1-DB-EXPERIMENT.md` | R11 判定实验计划（影响面清单 / 步骤 / 判据 / 报备） |
 | `docs/P1-DB-RESULT.md` | R11 结论：gamebooster.db 登记行=必需品；UI 添加写行已验证 |
+| `docs/PORTING.md` | 其他机型/版本移植指南（必查约束 + 验证清单；真机未验证） |
 | `.github/workflows/check.yml` | CI：sh -n / LF 断言 / shellcheck(errors) / build-zip entry=6 |
 | `docs/PLAN-C.md` | **v2.0 方案设计与实测**（mtime 机制、3 次开机验证） |
 | `docs/PLAN-B.md` | 失败的方案 B（改资源 + debug 签名被 sharedUserId 拒绝） |
