@@ -259,9 +259,13 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 6. **应用商店可能静默更新这两个包**（GetApps / 系统推送）到 `/data/app`，优先级高于挂载，
    会让面板悄悄变回新版或新旧混用崩溃。**请关闭 GetApps 对 `com.miui.securitycenter` 与
    `com.lbe.security.miui` 的自动更新**；发现 `pm path` 出现 `/data/app` 即中招，按「清脏」处理。
-7. **`gamebooster.db` 是设备态依赖，不在模块内**。侧边栏把手的决定性修复是边缘滑动；
-   本机曾手工插入 sgame 行（作用未单独验证）。空库备份 `gb2.db` 在会话工作目录 `planb-work\`
-   （易失，可能被清理）；新设备复现时面板行为待观察。回滚 DB 需恢复 1000:1000 / 660 / system_app_data_file 上下文。
+7. **`gamebooster.db` 的"游戏登记行"是侧边栏必需品，不在模块内**（2026-12-11 判定实验证实，见 `docs/P1-DB-RESULT.md`）。
+   删掉 `gamebooster_table` 中该游戏的游戏行（`package_name`=包名）后重启，侧边栏 `FloatAssistantView` 呼不出；
+   恢复该行后呼出正常。**仅启动游戏或重启都不会自动补回该行**（SC 只自愈渠道占位行）。
+   新设备装完若滑不出把手：在 手机管家→游戏加速→添加游戏 里把目标游戏的开关打开一次
+   （**已验证**：开关 ON 会立即向 `gamebooster_table` 写入该游戏的游戏行）；
+   仍无效则按 `docs/P1-DB-RESULT.md` §3 的种子行方案处理。改 DB 后必须恢复 1000:1000 / 660 / system_app_data_file 上下文。
+   原空库备份 `gb2.db` 已丢失；现有参考副本在 `_backup_stock/gamebooster.db.device-state` 与 `v2.1-verify/gb-backup-*.db`。
 8. **回滚→再装演练已活机通过**（两次重启由用户手动执行）。disable+重启干净回 stock；
    重装后在「AM 缓存投毒 + 源 mtime 回落」的 R1 决定性链上 v2.1 自愈成功，见 `docs/V2.1-VERIFICATION.md` §8。
 9. **「优化 / 安全扫描」入口跳 GetApps**。12.3.5 的 `optimizemanage` 与 `securityscan` 入口在 HyperOS4 上

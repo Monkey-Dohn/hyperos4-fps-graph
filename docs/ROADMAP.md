@@ -24,7 +24,11 @@ R6（SC 子功能）、R7（CorePatch 已禁用）、R9（mtime 静默失效，�
 
 ## 1. 剩余未闭合项（按"会不会咬人"排序）
 
-### P1 — `gamebooster.db` 设备态依赖（R11）｜**唯一还会让新用户困惑的项**
+### P1 — `gamebooster.db` 设备态依赖（R11）｜**已闭合：判定为"必需'**（2026-12-11）
+
+> 判定实验已完成：删 sgame 游戏行+重启 → 侧边栏呼不出；恢复 → 呼出正常；SC 不自动补游戏行。
+> 结论与纳入模块方案见 `docs/P1-DB-RESULT.md`；README 已知限制 7 已改写为"必需登记行 + 用户动作"。
+> 追加验证：SC 游戏加速"添加游戏"开关 ON 会立即写登记行（用未登记游戏 dst 实测 101→102），README 指引据此简化为"UI 添加一次"。
 
 **问题**：模块不含 `gamebooster.db`。本机曾手工插入 sgame 行（`PLAN-C` §9.5），
 且**该插入的作用从未被单独验证**——文档如实记录"决定性修复是边缘滑动"。
@@ -162,7 +166,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 
 满足以下全部条件即视为完成，之后只维护不动结构：
 
-- [ ] P1 判定完成，`gamebooster.db` 的作用有明确结论（必需 / 非必需）
+- [x] P1 判定完成，`gamebooster.db` 的作用有明确结论（**必需**，见 `docs/P1-DB-RESULT.md`）
 - [ ] H1 CI 能拦住"打包丢权限"类回归
 - [ ] 已知限制 1–9 每条都有"用户该怎么做"的动作，不只是描述现象
 - [ ] 连续 7 天设备无 SC/LBE 崩溃、`.remote` PID 未变化
