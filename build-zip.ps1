@@ -46,7 +46,7 @@ foreach ($shName in @("post-fs-data.sh", "service.sh")) {
 
 # --- guard: all sources present ---
 foreach ($e in $entries) {
-    $p = Join-Path $repo ($e -replace '/', '\')
+    $p = Join-Path $repo $e
     if (-not (Test-Path -LiteralPath $p)) { throw "missing source: $e" }
 }
 
@@ -55,7 +55,7 @@ $fs = [System.IO.File]::Open($OutFile, [System.IO.FileMode]::CreateNew)
 $zip = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($e in $entries) {
-        $p = Join-Path $repo ($e -replace '/', '\')
+        $p = Join-Path $repo $e
         $entry = $zip.CreateEntry($e, [System.IO.Compression.CompressionLevel]::Optimal)
         $src = [System.IO.File]::OpenRead($p)
         $dst = $entry.Open()
