@@ -49,7 +49,7 @@
 ## 4. 验证清单（复用本仓库判据）
 
 - 3 次重启 × 每次 ≥5 分钟观察（WORKFLOW 阶段 3）。
-- 8 项功能 + AM 依赖面 + SC 子页逐页（参照 `V2.1-VERIFICATION.md` §9/§7-E 的页列表与判据）。
+- 8 项功能 + AM 依赖面 + SC 子页逐页（参照 `VERIFICATION-LOG.md` §9/§7-E 的页列表与判据）。
 - 自回滚一次 + 重装一次（WORKFLOW 阶段 4）。
 - 收尾关键应用完整性：camera/settings/home/phone/securitycenter/gallery/lbe（WORKFLOW 阶段 5）。
 

@@ -255,7 +255,7 @@ su -c "stat -c '%Y %y' /data/system/package_cache/*/MIUISecurityCenter*"
 - 删除 `disable`、清一次 `package_cache`、重启。此后**再未手动清过缓存**。
 - **v2.1 修订注**：此处"两个 APK mtime 均设 2037"在 12-07 是**手工** touch 留下的设备态；
   v2.0 脚本只固化了 securitycenter 一侧（AuthManager 裸奔，即评审 R1）。
-  该缺口已在 v2.1 由脚本对称固化，见仓库 `post-fs-data.sh` 与 `docs/V2.1-VERIFICATION.md`。
+  该缺口已在 v2.1 由脚本对称固化，见仓库 `post-fs-data.sh` 与 `docs/VERIFICATION-LOG.md`。
 - APK 内容未动 → P2 天然满足（原签名 intact）。
 
 ### 9.2 P1 判定：Magisk 透传 mtime ✅

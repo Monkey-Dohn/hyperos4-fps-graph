@@ -56,3 +56,30 @@ jobs:
           $diff = Compare-Object $expected $names
           if ($diff) { throw "entry names mismatch: $($diff | Out-String)" }
           "OK: 6 entries, names match"
+
+      - name: Check markdown relative links
+        shell: pwsh
+        run: |
+          # Fails when a doc link points at a file that no longer exists.
+          # Added after moving 4 historical docs into docs/archive/: renames
+          # silently rot cross-references otherwise.
+          $files = @(Get-ChildItem -Path . -Filter *.md -Recurse |
+                     Where-Object { $_.FullName -notmatch '\\\.git\\' })
+          $broken = @()
+          foreach ($f in $files) {
+            $text = Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8
+            $base = $f.DirectoryName
+            foreach ($m in [regex]::Matches($text, '\[([^\]]+)\]\(([^)#]+?)(?:#[^)]*)?\)')) {
+              $tgt = $m.Groups[2].Value.Trim()
+              if ($tgt -match '^(https?://|mailto:)') { continue }
+              $p = Join-Path $base $tgt
+              if (-not (Test-Path -LiteralPath $p)) {
+                $broken += "$($f.FullName.Substring((Get-Location).Path.Length + 1)) -> $tgt"
+              }
+            }
+          }
+          if ($broken.Count -gt 0) {
+            $broken | ForEach-Object { Write-Host "BROKEN: $_" }
+            throw "$($broken.Count) broken relative link(s)"
+          }
+          "OK: no broken relative links ($($files.Count) md files scanned)"

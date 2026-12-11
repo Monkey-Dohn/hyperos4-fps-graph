@@ -7,6 +7,19 @@
 本仓库的包源自 HyperOS 4 设备（Redmi Note 9 Pro）的移植，**只在这一台机器上验证过**。
 原理上其他机型也适用，详见下方「已知限制」。
 
+---
+
+## 30 秒速览
+
+| 问题 | 答案 |
+|---|---|
+| **这是什么** | Magisk 模块，把 HyperOS 4 的 Game Turbo 面板换回旧版（251×54dp 帧率曲线 + 历史保留） |
+| **怎么装** | 清脏 → `magisk --install-module` → 重启。见 [安装](#安装) |
+| **装完注意** | 进「手机管家 → 游戏加速 → 添加游戏」把目标游戏开一次，否则侧边栏不出。见 [已知限制 7](#已知限制) |
+| **出问题了** | 查 [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)，按症状对号入座 |
+| **要改这个模块** | **先读 [`docs/WORKFLOW.md`](docs/WORKFLOW.md)**，那是强制流程 |
+| **当前版本** | v2.3 / versionCode 23 |
+
 > **v2.0（2026-12-07）修复了 v1.x 的致命缺陷**：`com.miui.securitycenter.remote`
 > 进程循环崩溃（`Failed to parse XML configuration from ...`）。
 > 根因是 PackageManager 的解析缓存永不失效——erofs 镜像里 APK 的 mtime 固定为
@@ -18,7 +31,7 @@
 > securitycenter、只清它的缓存；AuthManager 的 mtime=2037 当时只是手工设备态，
 > 重装 zip 后会回落，一旦缓存内容是 4.0.0 的解析结果就会复发 manifest-资源错位崩溃。
 > v2.1 的 `post-fs-data.sh` 对**两个 APK** 同等 touch（带 `stat` 断言）+ 清**两个包**的缓存。
-> 装机验证见 [`docs/V2.1-VERIFICATION.md`](docs/V2.1-VERIFICATION.md)（3 轮 × 8 项通过）。
+> 装机验证见 [`docs/VERIFICATION-LOG.md`](docs/VERIFICATION-LOG.md)（3 轮 × 8 项通过）。
 
 > **v2.2（2026-12-09）新增开机自检 `service.sh`**：`post-fs-data.sh` 跑在**挂载之前**，
 > 只能 touch 模块源文件，无法确认 mtime 是否真的透传到挂载点。`service.sh` 在 `late_start`
@@ -209,7 +222,7 @@ adb shell su -c 'ps -A -o PID,ETIME,NAME' | grep securitycenter.remote
 ```
 
 再走一遍 8 项功能（设置-安全 / 权限管理 / 其他权限 / 游戏面板 / 息屏 5 分钟等，
-判据见 [`docs/V2.1-VERIFICATION.md`](docs/V2.1-VERIFICATION.md)）。**OTA 前建议先 disable 模块**，
+判据见 [`docs/VERIFICATION-LOG.md`](docs/VERIFICATION-LOG.md)）。**OTA 前建议先 disable 模块**，
 OTA 后再启用并过本清单，避免新框架迁移权限 DB 与降级包叠加。
 
 ---
@@ -291,7 +304,7 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
    仍无效则按 `docs/P1-DB-RESULT.md` §3 的种子行方案处理。改 DB 后必须恢复 1000:1000 / 660 / system_app_data_file 上下文。
    原空库备份 `gb2.db` 已丢失；现有参考副本在 `_backup_stock/gamebooster.db.device-state` 与 `v2.1-verify/gb-backup-*.db`。
 8. **回滚→再装演练已活机通过**（两次重启由用户手动执行）。disable+重启干净回 stock；
-   重装后在「AM 缓存投毒 + 源 mtime 回落」的 R1 决定性链上 v2.1 自愈成功，见 `docs/V2.1-VERIFICATION.md` §8。
+   重装后在「AM 缓存投毒 + 源 mtime 回落」的 R1 决定性链上 v2.1 自愈成功，见 `docs/VERIFICATION-LOG.md` §8。
    **用户动作**：无需处理；如需自行演练，按「回滚」disable+重启 → 重装+重启 → 过必测清单。
 9. **「优化 / 安全扫描」入口跳 GetApps**。12.3.5 的 `optimizemanage` 与 `securityscan` 入口在 HyperOS4 上
    重定向到应用商店组件下载页（组件不随包内置），非崩溃；如需直用需另装组件或回 stock。见验证 §9。
@@ -322,6 +335,7 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | 被挂载的 AuthManager 1.9.2 |
 | `_backup_stock/` | 原版备份 + `MD5SUMS`（APK 本身 gitignore，只在本地） |
 | `docs/WORKFLOW.md` | **改动系统组件的强制流程**（阶段 0–5，先读这个） |
+| `docs/TROUBLESHOOTING.md` | **故障自查手册**（症状 → 判据 → 处置，装完出问题先看这个） |
 | `docs/INDEX.md` | **docs 索引**：当前 vs 历史存档分类 + 阅读顺序 |
 | `docs/ROADMAP.md` | **v2.3 之后的改进计划**（待办 P1–P3 / 工程卫生 H1–H3 / 明确不做的项） |
 | `docs/P1-DB-EXPERIMENT.md` | R11 判定实验计划（影响面清单 / 步骤 / 判据 / 报备） |
@@ -329,12 +343,12 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 | `docs/PORTING.md` | 其他机型/版本移植指南（必查约束 + 验证清单；真机未验证） |
 | `.github/workflows/check.yml` | CI：sh -n / LF 断言 / shellcheck(errors) / build-zip entry=6 |
 | `docs/PLAN-C.md` | **v2.0 方案设计与实测**（mtime 机制、3 次开机验证） |
-| `docs/PLAN-B.md` | 失败的方案 B（改资源 + debug 签名被 sharedUserId 拒绝） |
+| `docs/archive/PLAN-B.md` | 失败的方案 B（改资源 + debug 签名被 sharedUserId 拒绝） |
 | `docs/IMPACT-v2.0-REVIEW.md` | v2.0 评审：影响面清单 / R1–R12 风险 / P1–P6 建议 |
-| `docs/V2.1-VERIFICATION.md` | **装机验证总记录**（v2.1 三轮回滚重装、v2.2/v2.3 装机、§11 新装权限、§13 自启动持久化） |
-| `docs/DEVELOPMENT.md` | 全量开发复盘（**历史存档**，含 v1.02–v1.06 的 LSPosed 路线，已废止） |
-| `docs/OM-SETTINGS-TRACE.md` | `om_settings` 崩溃取证 + 12-01 真机判别实验 |
-| `docs/CLEAN-TEST-PROTOCOL.md` | 判别实验手册（已执行，结果见 TRACE 末尾） |
+| `docs/VERIFICATION-LOG.md` | **装机验证总记录**（v2.1 三轮回滚重装、v2.2/v2.3 装机、§11 新装权限、§13 自启动持久化） |
+| `docs/archive/DEVELOPMENT.md` | 全量开发复盘（**历史存档**，含 v1.02–v1.06 的 LSPosed 路线，已废止） |
+| `docs/archive/OM-SETTINGS-TRACE.md` | `om_settings` 崩溃取证 + 12-01 真机判别实验 |
+| `docs/archive/CLEAN-TEST-PROTOCOL.md` | 判别实验手册（已执行，结果见 TRACE 末尾） |
 | `LICENSE` | MIT + APK 版权声明 |
 
 发布包（`.zip`）不入库，用 `OldGameTurbo-*.zip` 规则忽略。
@@ -351,7 +365,7 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 | 问题 | OTA 重写 `/product`、`/system_ext` 或 GetApps 更新层覆盖后，挂载静默失效；v2.2 只记录版本不比对，需人工看日志才发现 |
 | 修法 | `service.sh` 增加期望版本常量（12.3.5-260211.0.1 / 1.9.2），不符则写 `WARN[…] version mismatch`；**仅日志、不推送通知、不置 bad**（清缓存救不了 OTA，需按 README 清单人工处理） |
 | 覆盖风险 | OTA / 更新层导致的静默失效（R3 的早发现） |
-| 验证 | 见 `docs/V2.1-VERIFICATION.md` §12 |
+| 验证 | 见 `docs/VERIFICATION-LOG.md` §12 |
 
 ### v2.2 — 开机自检 `service.sh`（2026-12-09）
 
@@ -375,7 +389,7 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 | 修法 | `post-fs-data.sh` 循环 touch 两个 APK + `stat` 断言；清缓存 glob 扩为两个包 |
 | 验证 | 3 次开机 × 8 项全过；`.remote` PID 稳定；SC/LBE 零崩溃；游戏旧面板带历史曲线 |
 | 工程 | 新增 `build-zip.ps1` 可复现打包；`.gitattributes` 强制 `*.sh` LF |
-| 文档 | [`docs/V2.1-VERIFICATION.md`](docs/V2.1-VERIFICATION.md) |
+| 文档 | [`docs/VERIFICATION-LOG.md`](docs/VERIFICATION-LOG.md) |
 
 ---
 
@@ -433,7 +447,7 @@ return pkg.st_mtime < cache.st_mtime;   // APK 更旧 → 复用缓存
 | 思路 | 把 `res/xml/om_settings.xml` 改成合法的 `<network-security-config>`，让 `0x7f15004a` 在两种 manifest 下都能解析 |
 | 结果 | ❌ **上机即死**：`Reconcile failed: Signature mismatch for shared user: android.uid.system/1000` |
 | 原因 | 12.3.5 声明了 `sharedUserId="android.uid.system"`，共享 UID 成员必须与平台签名一致；CorePatch 只放行安装流检查，不覆盖开机扫描的 reconcile |
-| 文档 | [`docs/PLAN-B.md`](docs/PLAN-B.md) |
+| 文档 | [`docs/archive/PLAN-B.md`](docs/archive/PLAN-B.md) |
 
 **教训**：改系统核心 APK 前，必须先查它有没有 `sharedUserId`。
 

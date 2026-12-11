@@ -1,12 +1,12 @@
 # 小米 Game Turbo 帧率曲线恢复改造 — 开发与调试笔记（v1.01）
 
 > **【历史存档 · 2026-12-09 标注】** 本文主体记录 v1.01–v1.06 的 **LSPosed 运行时 Hook 路线，已废止**。
-> 现行方案 = Magisk systemless 整包替换（v2.x），见 [PLAN-C.md](PLAN-C.md) 与 [V2.1-VERIFICATION.md](V2.1-VERIFICATION.md)。
+> 现行方案 = Magisk systemless 整包替换（v2.x），见 [PLAN-C.md](../PLAN-C.md) 与 [V2.1-VERIFICATION.md](../VERIFICATION-LOG.md)。
 > 保留原因：§16 复盘（16.3 整包替换可行性修订、16.5 CorePatch、16.9 Magisk 31.1 对 zygisk/ 模块跳过 service.sh 与 uid 结论）仍被
 > [CLEAN-TEST-PROTOCOL.md](CLEAN-TEST-PROTOCOL.md)、[OM-SETTINGS-TRACE.md](OM-SETTINGS-TRACE.md) 引用，且含可复用取证方法。
 > **不要按本文第 4–9 节的 LSPosed 构建/部署步骤操作。**
 
-> **这是开发/调试文档，不是普通用户安装说明。** 含具体设备、资源 ID、本机构建路径、测试命令和排错记录；普通用户请回到根目录 [README.md](../README.md)。
+> **这是开发/调试文档，不是普通用户安装说明。** 含具体设备、资源 ID、本机构建路径、测试命令和排错记录；普通用户请回到根目录 [README.md](../../README.md)。
 
 > 给小米 / 澎湃 OS 的 Game Turbo 性能面板**恢复被隐藏的帧率曲线**，并把帧率数字改成 36dp 圆形细环表盘：只保留顶部“帧率”和中间 12sp 数字，不再显示底部 `FPS`；均衡模式圆环蓝色，性能模式圆环红色。纯 LSPosed 运行时 Hook：不改系统分区、不重打包系统 APK，停用模块即完全回滚。
 >
@@ -14,7 +14,7 @@
 >
 > **快速开始**：`.\rebuild.ps1 -Install`（依赖 Java 8 + smali 工具链 + Build Tools + ADB，路径见[第 7 节](#7-构建与部署)）。前提是已解锁 BL、装好 Magisk + Zygisk + LSPosed，并在 LSPosed 里把作用域勾选 `com.miui.securitycenter`。
 >
-> 许可证：MIT（见 [LICENSE](../LICENSE)）。
+> 许可证：MIT（见 [LICENSE](../../LICENSE)）。
 
 ## 直接安装（普通用户）
 
