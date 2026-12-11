@@ -291,6 +291,7 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | 被挂载的 AuthManager 1.9.2 |
 | `_backup_stock/` | 原版备份 + `MD5SUMS`（APK 本身 gitignore，只在本地） |
 | `docs/WORKFLOW.md` | **改动系统组件的强制流程**（阶段 0–5，先读这个） |
+| `docs/ROADMAP.md` | **v2.3 之后的改进计划**（待办 P1–P3 / 工程卫生 H1–H3 / 明确不做的项） |
 | `docs/PLAN-C.md` | **v2.0 方案设计与实测**（mtime 机制、3 次开机验证） |
 | `docs/PLAN-B.md` | 失败的方案 B（改资源 + debug 签名被 sharedUserId 拒绝） |
 | `docs/IMPACT-v2.0-REVIEW.md` | v2.0 评审：影响面清单 / R1–R12 风险 / P1–P6 建议 |
