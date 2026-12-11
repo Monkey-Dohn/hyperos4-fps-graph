@@ -283,18 +283,21 @@ adb shell dumpsys package com.miui.securitycenter | grep -m1 versionName
 
 | 路径 | 用途 |
 |---|---|
-| `module.prop` | Magisk 模块描述（`id=oldgameturbo`，`version=v2.1`） |
+| `module.prop` | Magisk 模块描述（`id=oldgameturbo`，`version=v2.3`） |
 | `post-fs-data.sh` | **v2.1 核心**：两个 APK 对称设 mtime 为未来 + 清双解析缓存 |
+| `service.sh` | **v2.2/v2.3**：开机后自检（mtime 透传 / codePath / 版本不符 WARN） |
 | `build-zip.ps1` | 可复现打包脚本（裸结构、LF 断言、逐 entry CRC 报告） |
 | `system/product/priv-app/MIUISecurityCenter/MIUISecurityCenter.apk` | 被挂载的 securitycenter 12.3.5 |
 | `system/system_ext/priv-app/AuthManager/AuthManager.apk` | 被挂载的 AuthManager 1.9.2 |
+| `_backup_stock/` | 原版备份 + `MD5SUMS`（APK 本身 gitignore，只在本地） |
+| `docs/WORKFLOW.md` | **改动系统组件的强制流程**（阶段 0–5，先读这个） |
 | `docs/PLAN-C.md` | **v2.0 方案设计与实测**（mtime 机制、3 次开机验证） |
 | `docs/PLAN-B.md` | 失败的方案 B（改资源 + debug 签名被 sharedUserId 拒绝） |
-| `docs/DEVELOPMENT.md` | 全量开发复盘（含 v1.02–v1.06 的 LSPosed 路线，已废止） |
+| `docs/IMPACT-v2.0-REVIEW.md` | v2.0 评审：影响面清单 / R1–R12 风险 / P1–P6 建议 |
+| `docs/V2.1-VERIFICATION.md` | **装机验证总记录**（v2.1 三轮回滚重装、v2.2/v2.3 装机、§11 新装权限、§13 自启动持久化） |
+| `docs/DEVELOPMENT.md` | 全量开发复盘（**历史存档**，含 v1.02–v1.06 的 LSPosed 路线，已废止） |
 | `docs/OM-SETTINGS-TRACE.md` | `om_settings` 崩溃取证 + 12-01 真机判别实验 |
 | `docs/CLEAN-TEST-PROTOCOL.md` | 判别实验手册（已执行，结果见 TRACE 末尾） |
-| `docs/IMPACT-v2.0-REVIEW.md` | v2.0 评审：影响面清单 / R1–R12 风险 / P1–P6 建议 |
-| `docs/V2.1-VERIFICATION.md` | v2.1 装机验证执行记录（3 轮 × 8 项） |
 | `LICENSE` | MIT + APK 版权声明 |
 
 发布包（`.zip`）不入库，用 `OldGameTurbo-*.zip` 规则忽略。
