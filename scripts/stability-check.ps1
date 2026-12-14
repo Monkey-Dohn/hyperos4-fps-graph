@@ -42,7 +42,7 @@ $now = Get-Date
 
 # 2 crash increment since last run
 if ($state -and $state.lastTs) {
-    $since = ([DateTimeOffset]::Parse($state.lastTs)).LocalDateTime.ToString('MM-dd HH:mm:ss.000')
+    $since = $state.lastTs.ToString('MM-dd HH:mm:ss.000', [System.Globalization.CultureInfo]::InvariantCulture)
     $crash = Sh "logcat -d -b crash -T '$since' | grep -c -e 'Process: com.miui.securitycenter' -e 'Process: com.lbe.security.miui'"
 } else {
     $crash = Sh "logcat -d -b crash | grep -c -e 'Process: com.miui.securitycenter' -e 'Process: com.lbe.security.miui'"
@@ -59,9 +59,9 @@ elseif ($pid1 -ne $pid2) { "ANOMALY remote-PID-drift $pid1 -> $pid2 (loop crash)
 else { "PASS remote-PID-stable=$pid1" }
 
 # 4 boot self-check log (latest boot block)
-$log = Sh "su -c 'tail -n 12 /cache/oldgameturbo.log'"
+$log = Sh "su -c 'tail -n 24 /cache/oldgameturbo.log'"
 if ($log -match 'FAIL|bad') { "ANOMALY boot-selfcheck: $($log -join ' | ')" }
-elseif ($log -match 'mtime OK') { "PASS boot-selfcheck mtime-OK" }
+elseif ($log -match 'RESULT: all checks passed' -or $log -match 'mtime OK') { "PASS boot-selfcheck" }
 else { "INFO boot-selfcheck log-empty-or-rotated" }
 
 # 5 no /data/app update layer
