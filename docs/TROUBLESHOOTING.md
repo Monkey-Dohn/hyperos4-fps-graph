@@ -316,6 +316,45 @@ adb kill-server; adb start-server   # 通常是 daemon 状态坏了
 
 ---
 
+## 症状 8：安全扫描 / 优化 跳应用商店「暂未收录该应用」
+
+### 原因
+
+12.3.5 打开「安全扫描」时会拼一个 Intent：
+
+```
+mimarket://details?id=com.miui.securitymanager
+```
+
+**`com.miui.securitymanager` 是独立的安全扫描应用**，它没装 → 应用商店也搜不到（下架）
+→ 显示「应用商店暂未收录该应用」。（13.6.5 里也有同样的引用，这是 MIUI 遗留的旧链接。）
+
+### 处置：装系统的那个 APK
+
+系统里**已经有**这个 APK，只是没被包管理器注册（`pm list packages` 看不到它）：
+
+```bash
+adb shell su -c 'pm install /product/data-app/MIUISecurityManager/MIUISecurityManager.apk'
+```
+
+**装完立即生效**，不用重启。安全扫描 / 优化 会直接打开界面。
+
+### 确认
+
+```bash
+adb shell pm path com.miui.securitymanager
+# 期望: package:/data/app/.../com.miui.securitymanager.../base.apk
+adb shell dumpsys package com.miui.securitymanager | grep -m1 versionName
+# 本机实测 21.0
+```
+
+### 注意
+
+- 这是 `/data/app` 的普通安装，**不依赖模块**；重置数据或刷机后需重新执行一次。
+- 它不是必须的——不装只影响「安全扫描 / 优化」两个入口，其他 10 个页面正常。
+
+---
+
 ## 一句话
 
 **90% 的问题落在三件事上：版本没切（OTA/更新层）、DB 没登记行（滑不出）、缓存不同源（崩溃）。**

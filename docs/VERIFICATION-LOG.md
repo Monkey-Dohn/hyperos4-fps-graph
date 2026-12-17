@@ -221,3 +221,59 @@ removed package_cache entries: 2
 - codePath = `/product` + `/system_ext` ✅
 - 崩溃 = 0 ✅
 - 文档同步：README 限制 9 改为「官方 13.6.5 原生行为」；ROADMAP P2 更新结论。
+
+---
+
+## 15. 安全扫描「暂未收录」根因与修复（2026-12-17，已解决）
+
+### 15.1 根因：跳转目标 `com.miui.securitymanager` 没装
+
+用户反馈跳转后显示「应用商店暂未收录该应用」。抓 Activity intent：
+
+```
+Intent { act=android.intent.action.VIEW
+         dat=mimarket://details?id=com.miui.securitymanager
+         pkg=com.xiaomi.market
+         cmp=com.xiaomi.market/.ui.detail.AppDetailActivityInner }
+```
+
+- `com.miui.securitymanager` = **独立的安全扫描应用**（12.3.5 时代存在、现已下架）
+- `pm path com.miui.securitymanager` → 空（**未安装**）
+- 13.6.5 的 dex 里同样有 `mimarket://details?id=com.miui.securitymanager` 引用
+  （classes3.dex，`com.miui.securitymanager` 共 7 处）→ 官方原版同样会跳、同样暂未收录
+
+### 15.2 修复：系统里已有该 APK，只是没注册
+
+| 检查 | 结果 |
+|---|---|
+| `/product/data-app/MIUISecurityManager/MIUISecurityManager.apk` | **已存在**，5,014,092 B，stock 21.0（A17，compileSdk 36） |
+| `pm list packages \| grep securitymanager` | **没有** → PMS 未扫描注册 |
+| `pm install-existing com.miui.securitymanager` | `NameNotFoundException`（从未注册） |
+| sharedUserId | **无** → 可直接 `pm install` |
+| 签名 | 平台签名 `c9009d01…`（Xiaomi MIUI） |
+| LAUNCHER | 有：`com.miui.securitymain.SCMainEntryActivity` |
+
+**安装命令**：
+
+```bash
+adb shell su -c 'pm install /product/data-app/MIUISecurityManager/MIUISecurityManager.apk'
+# Success → versionName=21.0, codePath=/data/app/.../com.miui.securitymanager.../base.apk
+```
+
+（把 APK 推 `/sdcard` 再 `pm install` 会报 `avc: denied { read } ... system_server has no
+access to read file context fuse` → 要从 `/data/local/tmp` 或直接用 `/product` 里的路径。）
+
+### 15.3 验证：装上后安全扫描界面正常
+
+- `am start -n com.miui.securitycenter/com.miui.securityscan.MainEntryActivity`
+  → `mCurrentFocus = com.miui.securitycenter/com.miui.securityscan.MainEntryActivity`（**不再跳 GetApps**）
+- 截图确认：圆环评分 77、"立即优化"、垃圾清理 / 病毒扫描 / 省电与电池 / 优化加速 /
+  隐私与安全 / 应用管理 六个格子、微信专清等，全部正常渲染
+- 崩溃 = 0
+- 也曾用 E 盘 `old_port` 的 18.0（A16）试装 → 同样正常；最终采用 stock 的 21.0（A17，更匹配）
+
+### 15.4 结论与文档
+
+- **不需要把 APK 塞进模块**：系统分区里本来就有，只需装一次（`/data/app` 普通安装，不依赖模块）。
+- README 限制 9 改写为「根因 + 安装步骤」；TROUBLESHOOTING 新增「症状 8」；
+  ROADMAP P2 结论更新为已解决。

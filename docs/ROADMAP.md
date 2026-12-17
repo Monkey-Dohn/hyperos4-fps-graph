@@ -55,16 +55,20 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 
 ---
 
-### P2 — 「优化 / 安全扫描」跳 GetApps（已知限制 9）｜**已调研 + 原版对照：官方行为，不是降级副作用**（2026-12-17）
+### P2 — 「优化 / 安全扫描」跳 GetApps（已知限制 9）｜**已解决：装系统的 `com.miui.securitymanager`**（2026-12-17）
 
-> **2026-12-17 决定性对照实验**：禁用模块 + 清缓存 + 重启回原版 13.6.5 + 4.0.0，
-> 打开 `com.miui.securityscan.MainEntryActivity`，logcat 同样出现
-> `Intent { act=VOID dat=mimarket://details/... cmp=com.xiaomi.market/.ui.JoinActivity }`
-> 和 `SuggestManager: openApp name = com.xiaomi.market` → **官方原版就会跳应用商店**。
-> 两版 `MainEntryActivity` manifest 声明完全一致（都 `enabled="false"`、同样 intent-filter）;
-> securitycenter 的 dex 里也没有跳转 market 的代码（全量 smali 搜索）。
-> **结论：这是 MIUI 的原生行为，不是我们降级引入的，由降级修复不成立。**
-> README 限制 9 已据此改写。实验后已恢复模块（12.3.5/1.9.2，mtime 2037 ×2，崩溃 0）。
+> **2026-12-17 找到根因 + 修复**：
+> 跳转链接是 `mimarket://details?id=com.miui.securitymanager` —— 12.3.5 代码引用的
+> **独立安全扫描应用**，它没装、商店已下架 → 显示「暂未收录」。
+> （13.6.5 的 dex 里也有同样的引用，是 MIUI 遗留的旧链接。）
+> **系统 `/product/data-app/MIUISecurityManager/` 里已有该 APK（stock 21.0，5.0 MB）**，
+> 只是没被包管理器注册。`pm install` 一次即可：
+> ```
+> adb shell su -c 'pm install /product/data-app/MIUISecurityManager/MIUISecurityManager.apk'
+> ```
+> **实测装上后安全扫描界面正常打开**（不再是 GetApps），崩溃 0。
+> 这是 `/data/app` 普通安装，**不依赖模块**，所以**不需要把 APK 塞进模块**。
+> README 限制 9 与 TROUBLESHOOTING 症状 8 已改写为「安装步骤」。
 
 > 之前调研（2026-12-11）：`optimizemanage` / `securityscan` 的 activity **声明在 securitycenter 自身 manifest 内**
 > （`MainEntryActivity` / `MainActivity` / `OptimizemanageMainActivity` / `DownloadInstallReceiver`），

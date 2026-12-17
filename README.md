@@ -307,16 +307,22 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 8. **回滚→再装演练已活机通过**（两次重启由用户手动执行）。disable+重启干净回 stock；
    重装后在「AM 缓存投毒 + 源 mtime 回落」的 R1 决定性链上 v2.1 自愈成功，见 `docs/VERIFICATION-LOG.md` §8。
    **用户动作**：无需处理；如需自行演练，按「回滚」disable+重启 → 重装+重启 → 过必测清单。
-9. **「优化 / 安全扫描」入口跳 GetApps —— 这是官方 13.6.5 的原生行为，不是降级引入的**。
-   2026-12-17 实测：在原版 13.6.5 + 4.0.0（禁用模块）下打开
-   `com.miui.securityscan.MainEntryActivity`，logcat 同样出现
-   `Intent { act=VOID dat=mimarket://details/... cmp=com.xiaomi.market/.ui.JoinActivity }`
-   → **官方原版就会跳应用商店**。
-   两版 `MainEntryActivity` 的 manifest 声明完全一致（都 `enabled="false"`、同样 intent-filter），
-   securitycenter 的 dex 里也没有跳转 market 的代码。
-   2026-12-11 调研：这两个入口的 activity 声明在 securitycenter 自身 manifest 内，
-   不是独立 APK → "从 HyperOS3 提取独立 APK 塞模块" 的路线不成立；维持接受现状。
-   **用户动作**：无需处理，官方行为；如需优化/安全扫描功能，从应用商店安装小米安全组件即可。
+9. **「优化 / 安全扫描」跳 GetApps → 已找到原因并修复：装上系统的 `com.miui.securitymanager`**。
+   跳转链接是 `mimarket://details?id=com.miui.securitymanager`，即 12.3.5 代码里
+   引用的**独立安全扫描应用** `com.miui.securitymanager`。**它没装**，应用商店也搜不到
+   （已下架）→ 显示「应用商店暂未收录该应用」。
+   （13.6.5 的 dex 里也有同样的引用——这是 MIUI 遗留的旧链接，官方原版同样会跳。）
+
+   **修复（2026-12-17 实测，装上后安全扫描界面正常打开）**：
+   系统 `/product/data-app/MIUISecurityManager/` 里**已有**这个 APK 文件（stock 21.0），
+   只是没被包管理器注册。执行一次安装即可：
+
+   ```bash
+   adb shell su -c 'pm install /product/data-app/MIUISecurityManager/MIUISecurityManager.apk'
+   ```
+
+   安装后 `安全扫描 / 优化` 入口直接打开界面（不再跳 GetApps），崩溃 0。
+   这是 `/data/app` 的普通安装，**不依赖模块**；重置数据或刷机后需重新执行一次。
 
    > **最稳妥的做法**：不要直接装本仓库的 APK，而是**从适合你机型的 HyperOS 3 固件里提取
    > `MIUISecurityCenter.apk`**，按 `system/product/priv-app/MIUISecurityCenter/` 放好再打包。
