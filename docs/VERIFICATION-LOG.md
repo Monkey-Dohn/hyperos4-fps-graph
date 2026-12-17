@@ -164,3 +164,60 @@ removed package_cache entries: 2
 - 推测归因（非实证）：WhatsApp 为不常用应用，被 MIUI「智能优化不常用应用自启动」（页面蓝条明示的 stock 行为）开机收回，**非模块/1.9.2 读写丢失**。如需排除该归因，可做 DB 级前后对照或关智能优化复测。
 - 同次重启复查：v2.3 `post-boot check` 全 OK、全日志 WARN=0、SC/LBE 崩溃 0、`.remote` PID 7395 / lbe 8816 稳定。
 - 证据：`v2.1-verify/autostart-baseline.txt`；截图 as_before/as_after 核对后按习惯即删。
+---
+
+## 14. 安全扫描跳转 GetApps 的原版对照实验（2026-12-17，非降级副作用）
+
+> 起因：用户反馈「手机上的安全管家没有入口」/ 安全扫描跳应用商店（README 限制 9）。
+> 目标：确认这个跳转是**降级引入的**，还是**官方原版就有的**。
+
+### 14.1 先做的静态排查（降级状态下）
+
+| 检查 | 结果 |
+|---|---|
+| `MainEntryActivity` 在 12.3.5 的 manifest | `enabled="false"`、`exported="true"`、intent-filter 含 `android.intent.action.MAIN` / `mi.quicksearch.intent.action.RETRIEVE` / `miui.intent.action.SECURITY_CENTER` |
+| `MainEntryActivity.smali` | **17 行空壳**，只 `extends MainActivity`，无跳转代码 |
+| securitycenter 全量 smali 搜 `com.xiaomi.market` / `AppDetailActivityInner` / `JoinActivity` | **无跳转代码**（只有 `LocalAppsActivity` 和 `UPDATE_APP_LIST` 两处无关引用） |
+| `SuggestManager.openApp`（smali） | **只打日志** `Log.e("SuggestManager", "openApp name = ...")`，不跳转 |
+| `cmd package query-activities -a miui.intent.action.SECURITY_CENTER` | 只有 1 个结果：`com.miui.securityscan.MainEntryActivity`，`enabled=false` |
+| securitycenter 的 LAUNCHER 入口 | **0 个**（两版都没有——桌面「手机管家」图标本来就不来自它） |
+
+**静态层面：降级版 securitycenter 里找不到任何跳 GetApps 的代码。**
+
+### 14.2 关键对照：回原版 13.6.5 再测
+
+**步骤**：`touch disable` → 清 `package_cache` → 重启 → 确认回 13.6.5/4.0.0 →
+打开 `com.miui.securityscan.MainEntryActivity` → 看 logcat。
+
+**结果（原版 13.6.5 上同样跳！）**：
+
+```
+12-17 22:51:26.981 W ActivityTaskManager: startActivity called from non-Activity context;
+  forcing Intent.FLAG_ACTIVITY_NEW_TASK for: Intent { act=android.intent.action.VIEW
+  dat=mimarket://details/... xflg=0x4 cmp=com.xiaomi.market/.ui.JoinActivity (has extras) }
+12-17 22:51:27.029 E SuggestManager: openApp name = com.xiaomi.market
+12-17 22:51:27.099 W ActivityTaskManager: Duplicate finish request for
+  ActivityRecord{... com.xiaomi.market/.ui.JoinActivity t1367 f}
+```
+
+**前台**：`com.xiaomi.market/...JoinActivity` → `AppDetailActivityInner`（和降级版一模一样）。
+
+### 14.3 结论
+
+| 状态 | 打开 `MainEntryActivity` | 跳到 |
+|---|---|---|
+| **12.3.5（模块挂载）** | 跳 | `com.xiaomi.market/.ui.detail.AppDetailActivityInner` |
+| **13.6.5（官方原版）** | **同样跳** | `com.xiaomi.market/.ui.JoinActivity` |
+
+**→ 这是 MIUI 的原生行为，不是降级副作用，由降级修复不成立。**
+
+佐证：两版 `MainEntryActivity` 的 manifest 声明**逐字段一致**（都是 `enabled="false"` + 同样 intent-filter），
+所以不存在"12.3.5 少声明了什么"；`securityadd` / `securitycore` 也未降级，不可能是它们引起的。
+
+### 14.4 已恢复与收尾
+
+- 恢复：`rm disable` → 清缓存 → 重启 → `12.3.5-260211.0.1` / `1.9.2` ✅
+- 两挂载点 mtime = `2114352000` ×2 ✅
+- codePath = `/product` + `/system_ext` ✅
+- 崩溃 = 0 ✅
+- 文档同步：README 限制 9 改为「官方 13.6.5 原生行为」；ROADMAP P2 更新结论。
