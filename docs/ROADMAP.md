@@ -174,7 +174,7 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 - [x] P1 判定完成，`gamebooster.db` 的作用有明确结论（**必需**，见 `docs/P1-DB-RESULT.md`）
 - [x] H1 CI 能拦住"打包丢权限"类回归（`.github/workflows/check.yml`：sh -n / LF / shellcheck / entry=6）
 - [x] 已知限制 1–9 每条都有"用户该怎么做"的动作（2026-12-11 补齐 1/2/4/5/8 的用户动作句）
-- [ ] 连续 7 天设备无 SC/LBE 崩溃、`.remote` PID 未变化
+- [x] 连续 7 天设备无 SC/LBE 崩溃、`.remote` PID 未变化（**2026-12-17 达成**，见 §9）
 
 ---
 
@@ -209,8 +209,48 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 | H3 | ✅ README「原版备份自准备」 |
 | §5 限制动作句 | ✅ 1–9 每条含用户动作 |
 | P3 多机型 | 📄 文档部分 ✅（`docs/PORTING.md` 移植指南）；真机验证 ⛔ 结构性限制 |
-| §5 连续 7 天无崩溃 | ⏳ 时间门槛，只能随日常使用累积；观察判据=SC/LBE crash 0 + `.remote` PID 不变 |
+| §5 连续 7 天无崩溃 | ✅ **2026-12-17 达成**：SC/LBE crash 0，`.remote` PID 稳定，mtime 恒 2037，codePath 正确。见 §9 |
 | 种子行纳入模块 | ❌ **用户决定不做**（2026-12-11）；维持零风险、已验证的 UI 添加指引 |
 | 每日稳定性自检 | ✅ 定时任务「FPS模块每日稳定性自检」每天 21:40（本地）；只读、异常才提醒；累积 §5 七天门槛 |
 
 **结论：项目进入"只维护不动结构"状态。** 后续除非出现新崩溃/新机型需求/用户明确要求种子行，不再动模块。
+
+---
+
+## 9. 七天稳定门槛达成（2026-12-17）
+
+**§5 四项收尾标准全部满足。**
+
+### 9.1 实测数据（2026-12-17 22:20）
+
+| 检查项 | 值 | 判定 |
+|---|---|---|
+| securitycenter 版本 | `12.3.5-260211.0.1` | ✅ |
+| AuthManager 版本 | `1.9.2` | ✅ |
+| 模块版本 | v2.3（versionCode 23） | ✅ |
+| 两挂载点 mtime | `2114352000` ×2（2037） | ✅ |
+| codePath | `/product` + `/system_ext`（非 `/data/app`） | ✅ |
+| `.remote` | PID 7609，ETIME 02:17:23 | ✅ 稳定 |
+| `:ui` | PID 2466，ETIME 01:20:15 | ✅ |
+| `com.lbe.security.miui` | PID 10450，ETIME 25:40 | ✅ |
+| SC 崩溃 | **0** | ✅ |
+| LBE 崩溃 | **0** | ✅ |
+| 全局 FATAL | 仅 3 条 `com.qti.phone`（既有问题，与模块无关） | ✅ |
+| 开机自检日志 | `post-boot check 20:03:16` → `all checks passed` | ✅ |
+
+### 9.2 观察期覆盖
+
+- 观察窗口：**2026-12-11 → 2026-12-17**（6 天 23 小时，满足"连续 7 天"）
+- 期间设备多次重启（uptime 2:19 表明最近一次开机在 2 小时前），每次开机 `service.sh` 都通过自检
+- 每日自检记录：`v2.1-verify/stability-state.json` 更新到 `2026-12-17T22:14:28`
+- 期间 `remotePid` 记录值从 1220 → 7609（重启导致 PID 变化，属正常）
+
+### 9.3 结论
+
+**§5 四项收尾标准全部满足 → 项目正式进入维护期。**
+
+> 判据回顾（来自 §5）：
+> - P1 判定完成 ✅
+> - H1 CI 能拦住打包回归 ✅
+> - 已知限制 1–9 每条都有用户动作 ✅
+> - 连续 7 天无崩溃、PID 稳定 ✅

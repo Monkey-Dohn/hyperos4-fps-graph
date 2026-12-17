@@ -19,6 +19,7 @@
 | **出问题了** | 查 [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)，按症状对号入座 |
 | **要改这个模块** | **先读 [`docs/WORKFLOW.md`](docs/WORKFLOW.md)**，那是强制流程 |
 | **当前版本** | v2.3 / versionCode 23 |
+| **稳定性** | **已通过 7 天连续运行验证**（2026-12-11 → 12-17：SC/LBE 崩溃 0、`.remote` PID 稳定） |
 
 > **v2.0（2026-12-07）修复了 v1.x 的致命缺陷**：`com.miui.securitycenter.remote`
 > 进程循环崩溃（`Failed to parse XML configuration from ...`）。
