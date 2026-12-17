@@ -123,7 +123,7 @@ removed package_cache entries: 2
 逐页 `am start` 12 个子功能主页面，记录焦点停留与崩溃增量（`v2.1-verify/r6-pages.txt`、`r6-note.txt`）：
 
 - **干净停留 10 页**：permcenter.MainAcitivty、appmanager.AppManagerMainActivity、networkassistant.NetworkAssistantActivity、antispam.MainActivity、antivirus.MainActivity、powercenter.PowerMainActivity、gamebooster.ui.SettingsActivity、optimizecenter.storage.StorageActivity、privacyapps.PrivacyAppsManageActivity、warningcenter.WarningCenterMainActivity。
-- **已知侧效应 2 入口**：`optimizemanage.OptimizemanageMainActivity` 与 `securityscan.MainEntryActivity` 均重定向到 `com.xiaomi.market/...AppDetailActivityInner`（GetApps 组件下载引导）。属 12.3.5 在 HyperOS4 上"优化/安全扫描组件不随包内置"的降级侧效应，**非崩溃**；如需这两功能直用需另装组件或回 stock。
+- **已知侧效应 2 入口**：`optimizemanage.OptimizemanageMainActivity` 与 `securityscan.MainEntryActivity` 均重定向到 `com.xiaomi.market/...AppDetailActivityInner`（GetApps 组件下载引导）。**→ 后被 §14 / §15 修正：跳转目标是 `com.miui.securitymanager`（未安装的独立应用），不是"组件不随包内置"；装系统自带的 APK 即可解决。**
 - `securityscan.MainActivity` 组件名在 12.3.5 不存在（am 报 Error type 3），正确入口为 `MainEntryActivity`。
 - 全程 SC/LBE 崩溃增量 0；`.remote` PID 7412 / lbe 8897 稳定。
 
@@ -210,6 +210,11 @@ removed package_cache entries: 2
 | **13.6.5（官方原版）** | **同样跳** | `com.xiaomi.market/.ui.JoinActivity` |
 
 **→ 这是 MIUI 的原生行为，不是降级副作用，由降级修复不成立。**
+
+> **后续修正（§15）**：上面只回答了"是不是降级造成的"；**没回答"能不能修"**。
+> 真正的原因在 §15 查到：跳转目标是 `com.miui.securitymanager`（独立应用，没装）。
+> 装系统里已有的 `/product/data-app/MIUISecurityManager/MIUISecurityManager.apk`
+> 即解决 —— **可以修，且不需要改 securitycenter**。
 
 佐证：两版 `MainEntryActivity` 的 manifest 声明**逐字段一致**（都是 `enabled="false"` + 同样 intent-filter），
 所以不存在"12.3.5 少声明了什么"；`securityadd` / `securitycore` 也未降级，不可能是它们引起的。

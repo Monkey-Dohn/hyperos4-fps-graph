@@ -75,22 +75,9 @@ adb shell su -c 'sqlite3 /data/data/com.miui.securitycenter/databases/gamebooste
 > **不是独立 APK** → 路线 A（提取独立 APK 塞模块）不成立；路线 B 必重签撞 sharedUserId（死路）。
 > 维持路线 C：接受现状，README 限制 9 已写明。跳转请求的具体组件包名未进一步抓取（非必需）。
 
-**问题**：12.3.5 的 `optimizemanage` / `securityscan` 组件不随包内置，
-在 HyperOS 4 上重定向到应用商店下载页。
-
-**三条路，都不便宜**：
-
-| 路线 | 做法 | 风险 |
-|---|---|---|
-| A | 从 HyperOS 3 固件提取这两个组件，塞进模块 | **可能撞签名**（如果它们是独立 APK 且有 sharedUserId）；也可能依赖 12.3.5 时代其他接口 |
-| B | 改 `securitycenter` 的跳转逻辑（dex 级） | **必然重签 → sharedUserId reconcile 拒绝**（方案 B 死路） |
-| C | 接受现状，文档写清 | 0 风险 |
-
-**建议**：先花 15 分钟查这两个组件是不是**独立 APK**（`pm path` + `dumpsys package`）。
-- 若是独立 APK 且无 sharedUserId → 路线 A 可行
-- 若在 securitycenter 内部 → 路线 C
-
-**成本**：调研 15 分钟；若走 A，再 1 小时 + 1 次重启。
+> **⚠️ 上面这段 12-11 调研的结论已被 12-17 的 §15 推翻**：
+> 跳转目标确实是"独立 APK"—— `com.miui.securitymanager`（只是它不在 securitycenter 的 manifest 里，
+> 而是在 `data-app` 分区，文件名 `MIUISecurityManager.apk`）。装它即可，不需要改 securitycenter。
 
 ---
 
