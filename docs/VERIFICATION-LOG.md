@@ -282,3 +282,52 @@ access to read file context fuse` → 要从 `/data/local/tmp` 或直接用 `/pr
 - **不需要把 APK 塞进模块**：系统分区里本来就有，只需装一次（`/data/app` 普通安装，不依赖模块）。
 - README 限制 9 改写为「根因 + 安装步骤」；TROUBLESHOOTING 新增「症状 8」；
   ROADMAP P2 结论更新为已解决。
+
+---
+
+## 16. 应用锁（AppLockActivity）异常 = Android 17 兼容问题，非模块引起（2026-12-18）
+
+### 16.1 现象（12.3.5 挂载状态下）
+
+`am start -n com.miui.securitycenter/com.miui.applicationlock.AppLockActivity` 后
+界面立刻消失（回到 Launcher），logcat：
+
+```
+E applock_face_unlock: reflect error when get hasPopupCameraSupport state
+E applock_face_unlock: java.lang.NoSuchMethodException: miui.os.DeviceFeature.hasPopupCameraSupport []
+E applock_face_unlock:   at java.lang.Class.getMethod(...)
+E applock_face_unlock:   at I1.o.<init>
+E applock_face_unlock:   at com.miui.auth.w.<init>
+E applock_face_unlock:   at com.miui.auth.BiometricActivity.onCreate
+E applock_face_unlock:   at com.miui.applicationlock.AppLockActivity.onCreate(SourceFile:85)
+W AppLockActivity: finish checkAccessControlPass null
+```
+
+**不是 FATAL 崩溃**（crash buffer 无记录）：`AppLockActivity` 捕获异常后 `finish()`。
+
+### 16.2 原版对照（禁用模块 + 清缓存 + 重启 → 13.6.5 / 4.0.0）
+
+同一命令打开 `AppLockActivity`，**原版同样异常**：
+
+```
+12-18 19:54:32.876 E applock_face_unlock: reflect error when get hasPopupCameraSupport state
+12-18 19:54:32.876 E applock_face_unlock: java.lang.NoSuchMethodException: miui.os.DeviceFeature.hasPopupCameraSupport []
+12-18 19:54:32.876 E applock_face_unlock:   at i5.p.x(...)      ← 类名不同、逻辑相同
+       → finish checkAccessControlPass null → 回到 Launcher
+```
+
+| 状态 | 结果 |
+|---|---|
+| 12.3.5（模块挂载） | `hasPopupCameraSupport` 反射失败 → finish |
+| **13.6.5（官方原版）** | **同样失败 → finish** |
+
+### 16.3 结论
+
+- 原因是 Android 17 上 `miui.os.DeviceFeature.hasPopupCameraSupport()` **不存在**（反射失败）。
+- **两版 securitycenter 的 dex 里都含 `hasPopupCameraSupport` 字符串**（各 1 个 dex）。
+- 这是 **HyperOS 4 / Android 17 自身的兼容性问题**，与模块无关 —— 官方原版同样表现。
+
+### 16.4 恢复与收尾
+
+- 已恢复：12.3.5-260211.0.1 / 1.9.2；mtime 2114352000 ×2；crash 0
+- 安全扫描（`com.miui.securitymanager` 21.0）仍在
