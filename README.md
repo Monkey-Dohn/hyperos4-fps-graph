@@ -287,7 +287,7 @@ adb pull /sdcard/gb.ref _backup_stock/gamebooster.db.device-state
 
 1. **`securityadd` / `securitycore` 未降级**。旧面板里个别跳转（如「游戏中心」）可能因新版接口差异行为不同，主面板与曲线正常。
    **用户动作**：无需处理；若个别跳转异常且影响使用，按「回滚」回 stock 对照确认是否本模块引起。
-2. **AuthManager 被降级到 1.9.2**。「其他权限」页已修复；自启动 / 隐私保护 / 权限使用记录 / 真实授予-撤销往返已回归通过（见验证 §7-E）。**应用锁 `AppLockActivity` 会调 `miui.os.DeviceFeature.hasPopupCameraSupport()`，Android 17 无此方法 → 反射失败后 finish（原版 13.6.5 同样如此，见验证 §16）**。若发现其他依赖异常，优先怀疑它。
+2. **AuthManager 被降级到 1.9.2**。「其他权限」页已修复；自启动 / 隐私保护 / 权限使用记录 / 真实授予-撤销往返已回归通过（见验证 §7-E）。若发现其他依赖异常，优先怀疑它。
    **用户动作**：出现权限/自启动异常时先按「回滚」回 stock 对照；确认由 1.9.2 引起再决定保留或回退。
 3. **系统更新会覆盖**。OTA 后 `/product` 被重写，需要重新确认模块是否仍生效；务必过上方「升级 / OTA / 重装后必测清单」。
 4. **每次开机会重新解析 securitycenter**（mtime 修复的必然结果），多花约 100–300 ms。
